@@ -9,3 +9,4 @@
 | 5 | On a wide screen the daily chart's text and line were far too big | The chart was one SVG that scaled its text with its width | Scale only the line, and place the labels with HTML | None, checked by eye from 320 to 3840 px |
 | 6 | On a phone the status in "Top recurring" was cut off | The cell padding was too wide for the screen | Use less padding on small screens | None, checked by eye |
 | 7 | The postmortem page said "open again" for an incident that was never resolved | One message covered both cases | Reword it so it's true for both | None yet |
+| 8 | Reporting an error again showed the last fix as good, even when it had already failed | The match result left out the recurred flag | Return `recurred` with every match and say the fix didn't hold | None yet |
