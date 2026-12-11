@@ -1,0 +1,6 @@
+2026-12-10T19:48:02.556Z ERROR [checkout-web] trace_id=9ab3417cfe20d815 TypeError: Cannot read properties of undefined (reading 'total')
+    at formatCart (/app/src/lib/cart.js:57:24)
+    at renderSummary (/app/src/routes/checkout.js:112:18)
+    at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+    at next (/app/node_modules/express/lib/router/route.js:149:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)

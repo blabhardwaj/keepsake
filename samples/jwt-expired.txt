@@ -1,0 +1,8 @@
+2026-12-09T16:22:45.901Z ERROR [auth-service] req-8f3k2 GET /api/session 401 TokenExpiredError: jwt expired
+    at /app/node_modules/jsonwebtoken/verify.js:190:21
+    at getSecret (/app/node_modules/jsonwebtoken/verify.js:97:14)
+    at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:101:10)
+    at requireUser (/app/src/middleware/auth.js:22:23)
+  expiredAt: 2026-12-09T16:07:45.000Z
+  user: priya@example.com
+  authorization: Bearer sample.header.signature

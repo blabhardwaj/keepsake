@@ -1,0 +1,19 @@
+2026-12-07T02:41:07Z Warning OOMKilled pod/report-worker-6b8f5d7c94-q8zrt Container report-worker was killed: memory limit 512Mi exceeded (exit code 137)
+Name:           report-worker-6b8f5d7c94-q8zrt
+Namespace:      reporting
+Node:           ip-10-0-7-221/10.0.7.221
+Containers:
+  report-worker:
+    Container ID:   containerd://b1f0c6d2a98e4f7c
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Mon, 07 Dec 2026 02:38:51 +0000
+      Finished:     Mon, 07 Dec 2026 02:41:06 +0000
+    Restart Count:  6
+    Limits:
+      memory:  512Mi
+    Requests:
+      memory:  256Mi

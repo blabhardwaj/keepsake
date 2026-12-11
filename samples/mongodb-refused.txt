@@ -1,0 +1,11 @@
+2026-12-08T09:14:22.318Z ERROR [orders-api-7d9f8c5b6d-xk2p4] requestId=4f1c9a2e7b MongoServerSelectionError: connect ECONNREFUSED 10.0.3.14:27017
+    at Topology.selectServer (/app/node_modules/mongodb/lib/sdam/topology.js:303:38)
+    at async Topology._connect (/app/node_modules/mongodb/lib/sdam/topology.js:196:28)
+    at async connectDb (/app/src/config/db.js:14:3)
+    at async start (/app/src/server.js:9:3)
+  reason: TopologyDescription {
+    type: 'Unknown',
+    servers: Map(1) { '10.0.3.14:27017' => [ServerDescription] },
+    heartbeatFrequencyMS: 10000
+  }
+  uri: mongodb://orders:sample-password@10.0.3.14:27017/orders

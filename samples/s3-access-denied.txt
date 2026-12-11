@@ -1,0 +1,8 @@
+2026-12-06T11:05:33.127Z ERROR [media-uploader] requestId: 0d4f7a1b-3c62-4e58-9b7a-2f6c81d0e945 AccessDenied: User: arn:aws:sts::123456789012:assumed-role/media-uploader/i-0a1b2c3d4e5f67890 is not authorized to perform: s3:PutObject on resource: "arn:aws:s3:::acme-media-prod/uploads/88213.png"
+    at throwDefaultError (/app/node_modules/@smithy/smithy-client/dist-cjs/index.js:388:20)
+    at de_CommandError (/app/node_modules/@aws-sdk/client-s3/dist-cjs/index.js:4746:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async uploadImage (/app/src/services/upload.js:41:5)
+  Code: 'AccessDenied'
+  '$metadata': { httpStatusCode: 403, attempts: 1, totalRetryDelay: 0 }
+  AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
