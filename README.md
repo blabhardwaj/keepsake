@@ -141,13 +141,11 @@ The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with t
 
 ## 7. Screenshots
 
-<p align="center"><img src="docs/images/report.png" width="760" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix and the AI analysis"></p>
-
-This one is from a real Groq run. The match on the right comes from the fingerprint, not the AI, and it warns that the last fix didn't hold. The AI analysis below it is what Groq read from the log. If Groq is down, the match still shows and the AI part is replaced by a short notice.
+<p align="center"><img src="docs/images/dashboard.png" width="760" alt="The keepsake dashboard"></p>
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/dashboard.png" width="380" alt="Dashboard"><br><sub>The dashboard</sub></td>
+    <td align="center"><img src="docs/images/report.png" width="380" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix and the AI analysis"><br><sub>Reporting an error</sub></td>
     <td align="center"><img src="docs/images/incidents.png" width="380" alt="Incident list"><br><sub>All incidents</sub></td>
   </tr>
   <tr>
@@ -156,7 +154,7 @@ This one is from a real Groq run. The match on the right comes from the fingerpr
   </tr>
 </table>
 
-These use the sample data from `npm run seed`.
+These use the sample data from `npm run seed`. The report one is from a real Groq run. The match comes from the fingerprint, not the AI, and it warns that the last fix didn't hold. The AI analysis below it is what Groq read from the log. If Groq is down, the match still shows and the AI part is replaced by a short notice.
 
 ## 8. AI development experience: how I used CodeZero
 
