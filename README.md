@@ -160,6 +160,25 @@ These use the sample data from `npm run seed`.
 
 ## 8. AI development experience: how I used Code0
 
+I used Code0 in VS Code with Codex as the agent. I added the repo, and Code0 indexed all 99 files. After that I gave it work in two ways. For quick questions I used the chat, like asking it to trace a feature from the page to the server. For bigger jobs I made a work item with a few tasks and pressed Run all. It worked through the tasks one at a time and recorded what `npm test` and `npm run lint` said before marking each one done. For anything with several steps it first wrote a plan and listed the commands it wanted to run, and I approved them.
+
+What worked well:
+
+- It read the code before writing anything. In Task 1 it found two things in the routes worth testing that I'd missed, and in Task 4 it noticed a retry test already existed, so I only asked for what was missing.
+- It reproduced bugs with tests that failed first, so I could see the bug before the fix.
+- Short tasks with one clear goal went better than long prompts. When the result wasn't enough, a narrower follow-up prompt fixed it.
+
+What didn't go well:
+
+- A typo in one of my prompts made it put tests in `server/test` instead of `server/tests` and change the test config to match. I moved them back by hand.
+- Run all stopped twice because Prettier flagged files it had just written. It can only run the commands I approved, and the Prettier write command wasn't one of them, so I formatted the files myself and ran the task again.
+- "Name all features" in the Functions view failed on Windows with `spawn EINVAL`. The chat still worked, so I traced the feature there instead.
+- The graph for `groq.js` got its imports and dependents right but showed 0 symbols.
+- It stopped for a planning step without asking me first, and only went on after I typed that it could plan. Once it also couldn't resume the earlier chat and started a fresh one.
+- Early on, the agent read my private notes in the folder above the repo. I added settings to keep it inside the repo.
+
+I checked its work myself. I read the assertions, ran the app by hand for the Groq fallback and the Back fix, and in Task 2 I broke the fingerprint code on purpose to make sure the tests would catch it.
+
 ## 9. Tasks I used Code0 for
 
 ### Task 1. Check the API
@@ -198,6 +217,7 @@ Proof: [7ad0f51](https://github.com/blabhardwaj/keepsake/commit/7ad0f5158458f752
 ### Task 4. Test what happens when Groq fails
 
 I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in Code0 to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. Code0 traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry. I checked the trace against `groq.js` myself before going on.
+
 So I asked only for the unit tests that were missing in `groq.test.js`:
 
 1. An invalid reply, then a valid one. Groq is called twice and the result is used.
@@ -213,15 +233,15 @@ Proof: [64aa61e](https://github.com/blabhardwaj/keepsake/commit/64aa61e57eb82a42
 
 I asked Code0 to look for bugs in four places: duplicate reports, search with odd characters, very long logs, and going back after saving. For each one I wanted the steps to reproduce it, what should happen, and the file it thought caused it. It reproduced five bugs through the API with a throwaway MongoDB and mock Groq, and through React Router tests.
 
-Two were about very long logs. A line over 1,000 characters can merge two different errors into one incident, and redaction can push the error line past the 20,000 character limit. These are rare, so I logged them in the [bug log](docs/BUGLOG.md) and left them open.
+Two were about very long logs. A line over 1,000 characters can merge two different errors into one incident, and redaction can push the error line past the 20,000 character limit. I logged them in the [bug log](docs/BUGLOG.md) and left them open for now.
 
-I had Code0 fix the other three, with a test for each that failed before the fix:
+I had CodeZero fix the other three, with a test for each that failed before the fix:
 
 1. Back after saving opened a blank report form. Now it goes back to the list with its filters.
 2. Pressing Back during a slow save pulled me into the incident once the save finished. Now it stays where I went.
 3. Searching for `!!!` or `C++` listed every incident. Now a search with nothing left to search returns no results.
 
-That meant `C++` found nothing, even when an incident had it in the title. I fixed that by hand for `C++` and had Code0 confirm it with a test. A fix for one word wasn't enough, so I asked Code0 to make it work for any term the search drops, like `C#`. It stopped for a planning step first. Run all then stopped again on Prettier, like in Task 3. Once the two files were formatted, all 110 tests passed and lint was clean.
+That meant `C++` found nothing, even when an incident had it in the title. I fixed that by hand for `C++` and had Code0 confirm it with a test. A fix for one word wasn't enough, so I asked Code0 to make it work for any term the search drops, like `C#`. It stopped for a planning step first. Run all then stopped again on Prettier, like in Task 3. Once the two files were formatted, all 110 tests passed and lint was clean. I also checked Back by hand in the browser.
 
 Proof: [7f0005b](https://github.com/blabhardwaj/keepsake/commit/7f0005b63ce962e1e11e49c1045a85a1d87fa0a7dfc4c00114c199e6fd633f41)
 
