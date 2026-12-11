@@ -5,6 +5,7 @@ export default [
   { ignores: ['**/dist', '**/coverage'] },
   js.configs.recommended,
   {
+    files: ['**/*.{js,jsx}'],
     languageOptions: {
       globals: { ...globals.node, ...globals.browser },
       parserOptions: { ecmaFeatures: { jsx: true } },

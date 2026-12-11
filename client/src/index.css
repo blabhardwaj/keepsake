@@ -1,1 +1,127 @@
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: Geist, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', Geist, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --color-ink: #0a0a0b;
+  --color-soft: #52525b;
+  --color-faint: #6b6b74;
+  --color-line: #e4e4e7;
+  --color-hair: #efeff1;
+  --color-ground: #f1f1f3;
+  --color-panel: #f7f7f8;
+  --color-brand: #2f6bff;
+}
+
+@layer base {
+  html {
+    font-size: clamp(100%, 0.75rem + 0.28vw, 150%);
+    scrollbar-gutter: stable;
+  }
+  ::-webkit-scrollbar {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 0.1875rem solid transparent;
+    border-radius: 999px;
+    background: rgb(113 113 122 / 0.45) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(113 113 122 / 0.8);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(113 113 122 / 0.6) transparent;
+    }
+  }
+  body {
+    @apply bg-ground text-ink font-sans text-sm;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold tracking-[-0.01em];
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-brand outline-2 outline-offset-2;
+  }
+}
+
+@layer components {
+  .card,
+  .card-body {
+    @apply border-line rounded-[1.125rem] border bg-white;
+    corner-shape: squircle;
+  }
+  .card-body {
+    @apply flex flex-col gap-3 px-5 py-4.5;
+  }
+  .btn,
+  .btn-dark,
+  .btn-small {
+    @apply border-line hover:bg-panel inline-flex min-h-10 items-center justify-center gap-2 rounded-full border bg-white px-4 font-semibold transition-colors disabled:opacity-50;
+  }
+  .btn-dark {
+    @apply border-ink bg-ink text-white hover:bg-zinc-700;
+  }
+  .btn-small {
+    @apply min-h-9 px-3.5 font-medium;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+  .field,
+  .area {
+    @apply border-line w-full rounded-full border bg-white px-3.5 aria-invalid:border-red-500;
+  }
+  .area {
+    @apply resize-y rounded-[0.875rem] py-3;
+  }
+  .nav-link {
+    @apply flex min-h-9 items-center gap-2.5 rounded-[0.625rem] px-2.5 font-medium text-zinc-800 transition-colors hover:bg-zinc-200;
+  }
+  .tiles {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-3;
+  }
+  .pair {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start gap-4;
+  }
+  .fields {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3;
+  }
+  .title-1 {
+    @apply text-[clamp(1.5rem,1.2rem+1.5cqi,2.25rem)] leading-tight font-[650];
+  }
+  .step-dot {
+    @apply inline-flex size-5 flex-none items-center justify-center rounded-full bg-green-100 text-[0.6875rem] font-semibold text-green-700;
+  }
+  .markdown {
+    @apply flex flex-col gap-1.5 leading-relaxed text-zinc-800;
+  }
+  .markdown :is(h1, h2, h3) {
+    @apply text-ink mt-2 text-lg first:mt-0;
+  }
+  .markdown ul {
+    @apply list-disc pl-5;
+  }
+  .markdown ol {
+    @apply list-decimal pl-5;
+  }
+  .markdown code {
+    @apply bg-ground rounded-md px-1.5 font-mono text-[0.7812rem];
+  }
+  .markdown a {
+    @apply text-green-700 underline;
+  }
+}
