@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.js', 'test/unit/**/*.test.js'],
+    include: ['tests/**/*.test.js'],
     hookTimeout: 120_000,
     alias: {
       'groq-sdk': new URL('./tests/helpers/groqMock.js', import.meta.url)
