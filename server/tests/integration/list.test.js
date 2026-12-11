@@ -63,6 +63,64 @@ it('returns an empty page when no incident matches', async () => {
   expect(res.body).toEqual({ items: [], total: 0, page: 1, pages: 1 });
 });
 
+it('returns no incidents when a nonempty query has no searchable terms', async () => {
+  for (const q of ['!!!', '🧪']) {
+    const res = await api.get(incidentsUrl).query({ q });
+    expect(res.status, q).toBe(200);
+    expect(res.body, q).toEqual({ items: [], total: 0, page: 1, pages: 1 });
+  }
+
+  const blank = await api.get(incidentsUrl).query({ q: '   ' });
+  expect(blank.status).toBe(200);
+  expect(blank.body.total).toBe(2);
+});
+
+it('finds C++ in the title, signature or keywords', async () => {
+  const title = await saveIncident({
+    rawLog: 'Error: compiler refused input',
+    analysis: { title: 'C++ compiler refused input', service: 'build' },
+  });
+  const signature = await saveIncident({
+    rawLog: 'Error: C++ linker failed',
+    analysis: { title: 'Linker failed', service: 'build' },
+  });
+  const keywords = await saveIncident({
+    rawLog: 'Error: toolchain missing',
+    analysis: {
+      title: 'Toolchain missing',
+      service: 'build',
+      keywords: ['c++'],
+    },
+  });
+  await saveIncident({
+    rawLog: 'Error: C compiler failed',
+    analysis: { title: 'C compiler failed', service: 'build' },
+  });
+
+  const res = await api.get(incidentsUrl).query({ q: 'c++', service: 'build' });
+  expect(res.status).toBe(200);
+  expect(res.body.items.map((item) => item._id).sort()).toEqual(
+    [title._id, signature._id, keywords._id].sort(),
+  );
+  expect(res.body.total).toBe(3);
+
+  const mixed = await api.get(incidentsUrl).query({ q: 'C++ refused' });
+  expect(mixed.status).toBe(200);
+  expect(mixed.body.items.map((item) => item._id)).toEqual([title._id]);
+});
+
+it('finds C# as a case-insensitive literal in mixed and standalone searches', async () => {
+  await Incident.findByIdAndUpdate(worker._id, { title: 'C# cache stalled' });
+  for (const q of ['c#', 'C# cache']) {
+    const res = await api.get(incidentsUrl).query({ q });
+    expect(res.status, q).toBe(200);
+    expect(
+      res.body.items.map((item) => item._id),
+      q,
+    ).toEqual([worker._id]);
+  }
+});
+
 it('paginates by most recent occurrence and preserves the total', async () => {
   const first = await api.get(incidentsUrl).query({ limit: 1 });
   const second = await api.get(incidentsUrl).query({ limit: 1, page: 2 });

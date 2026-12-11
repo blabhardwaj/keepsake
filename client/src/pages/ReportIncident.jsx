@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { analyzeLog, linkIncident, saveIncident } from '../api/api.js';
 import Page from '../components/Page.jsx';
@@ -12,6 +12,15 @@ const START = { rawLog: '', source: 'app log', environment: 'production' };
 
 const useReport = () => {
   const navigate = useNavigate();
+  const isMounted = useRef(false);
+
+  useLayoutEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
   const [name, setName] = useName();
   const [fields, setFields] = useState(START);
   const [result, setResult] = useState(null);
@@ -28,7 +37,7 @@ const useReport = () => {
   });
   const saving = useAction(async (send) => {
     const { _id } = await send();
-    navigate(`/incidents/${_id}`);
+    if (isMounted.current) navigate(`/incidents/${_id}`, { replace: true });
   });
   const save = (draft) =>
     saving.run(() => saveIncident({ ...form, analysis: draft }));

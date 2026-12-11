@@ -6,25 +6,50 @@ import { isRecurred, recurredExpr } from './recurred.js';
 
 const HEAVY =
   '-sampleLog -analysis -events -postmortem -signature -fingerprints';
+const WORD_CHAR = String.raw`[\p{L}\p{N}_]`;
+const SEARCH_FIELDS = ['title', 'signature', 'analysis.keywords'];
+
+const escapeRegex = (term) => term.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+
+const literalFilter = (term) => {
+  const last = escapeRegex([...term].at(-1));
+  const pattern = `(?<!${WORD_CHAR})${escapeRegex(term)}(?!${WORD_CHAR}|${last})`;
+  return {
+    $or: SEARCH_FIELDS.map((field) => ({
+      [field]: { $regex: pattern, $options: 'i' },
+    })),
+  };
+};
 
 export const toView = ({ sampleLog, ...incident }) => ({
   ...incident,
   recurred: isRecurred(incident),
 });
 
-const toFilter = ({ status, service, severity, recurred, q }) => {
-  const words = toWords(q ?? '').join(' ');
-  return {
-    ...(status && { status }),
-    ...(service && { service }),
-    ...(severity && { severity }),
-    ...(recurred && { $expr: recurredExpr }),
-    ...(words && { $text: { $search: words } }),
-  };
-};
+const toFilter = (
+  { status, service, severity, recurred },
+  words,
+  literals,
+) => ({
+  ...(status && { status }),
+  ...(service && { service }),
+  ...(severity && { severity }),
+  ...(recurred && { $expr: recurredExpr }),
+  ...(words && { $text: { $search: words } }),
+  ...(literals.length && { $and: literals.map(literalFilter) }),
+});
 
 export const listIncidents = async ({ page, limit, ...query }) => {
-  const filter = toFilter(query);
+  const q = query.q ?? '';
+  const words = toWords(q).join(' ');
+  const literals = [...new Set(q.toLowerCase().split(/\s+/u))].filter(
+    (term) => /[\p{L}\p{N}]/u.test(term) && !toWords(term).length,
+  );
+  if (q && !words && !literals.length) {
+    return { items: [], total: 0, page, pages: 1 };
+  }
+
+  const filter = toFilter(query, words, literals);
   const sort = filter.$text
     ? { score: { $meta: 'textScore' }, _id: 1 }
     : { lastSeenAt: -1, _id: 1 };
