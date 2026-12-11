@@ -141,9 +141,9 @@ The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with t
 
 ## 7. Screenshots
 
-<p align="center"><img src="docs/images/report.png" width="760" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix"></p>
+<p align="center"><img src="docs/images/report.png" width="760" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix and the AI analysis"></p>
 
-This one is from a run with no working Groq key. The AI part is off, and the match still works, because matching never asks the AI. It also warns that the last fix didn't hold.
+This one is from a real Groq run. The match on the right comes from the fingerprint, not the AI, and it warns that the last fix didn't hold. The AI analysis below it is what Groq read from the log. If Groq is down, the match still shows and the AI part is replaced by a short notice.
 
 <table>
   <tr>
@@ -158,9 +158,9 @@ This one is from a run with no working Groq key. The AI part is off, and the mat
 
 These use the sample data from `npm run seed`.
 
-## 8. AI development experience: how I used Code0
+## 8. AI development experience: how I used CodeZero
 
-I used Code0 in VS Code with Codex as the agent. I added the repo, and Code0 indexed all 99 files. After that I gave it work in two ways. For quick questions I used the chat, like asking it to trace a feature from the page to the server. For bigger jobs I made a work item with a few tasks and pressed Run all. It worked through the tasks one at a time and recorded what `npm test` and `npm run lint` said before marking each one done. For anything with several steps it first wrote a plan and listed the commands it wanted to run, and I approved them.
+I used CodeZero in VS Code with Codex as the agent. I added the repo, and CodeZero indexed all 99 files. After that I gave it work in two ways. For quick questions I used the chat, like asking it to trace a feature from the page to the server. For bigger jobs I made a work item with a few tasks and pressed Run all. It worked through the tasks one at a time and recorded what `npm test` and `npm run lint` said before marking each one done. For anything with several steps it first wrote a plan and listed the commands it wanted to run, and I approved them.
 
 What worked well:
 
@@ -179,21 +179,21 @@ What didn't go well:
 
 I checked its work myself. I read the assertions, ran the app by hand for the Groq fallback and the Back fix, and in Task 2 I broke the fingerprint code on purpose to make sure the tests would catch it.
 
-## 9. Tasks I used Code0 for
+## 9. Tasks I used CodeZero for
 
 ### Task 1. Check the API
 
-I asked Code0 to check the API table against the Express routes and make a test checklist. All 13 routes matched. It found two things worth testing. Health still returns `200` when MongoDB is down, and stats takes any whole number from `1` to `90`. I'd only listed `14` and `90` in the README, so I updated the API table to say 1 to 90.
+I asked CodeZero to check the API table against the Express routes and make a test checklist. All 13 routes matched. It found two things worth testing. Health still returns `200` when MongoDB is down, and stats takes any whole number from `1` to `90`. I'd only listed `14` and `90` in the README, so I updated the API table to say 1 to 90.
 
 Proof: [20c53db](https://github.com/blabhardwaj/keepsake/commit/20c53db63820ccdf88539c197e2632528ccaeb4578ae32ec4c0a28910f4b95fc)
 
 ### Task 2. Test redaction and fingerprints
 
-I asked Code0 to read the redaction and fingerprint code and list what was worth testing before writing anything. It added 25 tests. The same error still gets the same hash when the timestamp, request ID, IP or pod changes. Different MongoDB and HTTP error codes give different hashes. The tests also check empty input and a 20,000-character line.
+I asked CodeZero to read the redaction and fingerprint code and list what was worth testing before writing anything. It added 25 tests. The same error still gets the same hash when the timestamp, request ID, IP or pod changes. Different MongoDB and HTTP error codes give different hashes. The tests also check empty input and a 20,000-character line.
 
-Code0's first run passed all 27 tests (25 unit tests + 2 old smoke tests), and lint was clean.
+CodeZero's first run passed all 27 tests (25 unit tests + 2 old smoke tests), and lint was clean.
 
-I reviewed the assertions. I found two missing cases and had Code0 add them:
+I reviewed the assertions. I found two missing cases and had CodeZero add them:
 
 1. In redact.test.js, use one log line with both a password and a bearer token. Check that both are masked, the rest of the line stays intact, and redacting it again gives the same result.
 2. In fingerprint.test.js, use the same error from two pods with different base names, like api and worker. Check that the generated suffixes are normalized, the base names are preserved, and the hashes differ.
@@ -204,11 +204,11 @@ Proof: [51a8df2](https://github.com/blabhardwaj/keepsake/commit/51a8df2697336de5
 
 ### Task 3. Test the whole API
 
-I turned the checklist from Task 1 into four tasks in Code0. They covered the system routes, analysis and reports, incident management, and recurrence and postmortems. I pressed Run all. Code0 worked through the tasks one at a time with Codex and recorded the output of `npm test` and `npm run lint` before marking each task done.
+I turned the checklist from Task 1 into four tasks in CodeZero. They covered the system routes, analysis and reports, incident management, and recurrence and postmortems. I pressed Run all. CodeZero worked through the tasks one at a time with Codex and recorded the output of `npm test` and `npm run lint` before marking each task done.
 
 The tests call the real Express routes with Supertest. They use a throwaway MongoDB and mock Groq. I wanted to check that analyzing a log saves nothing, that two people reporting the same new error at once get one incident with two occurrences, and that reopening an incident keeps the old fix. The tests also check that a draft postmortem stays out of the database until I save it.
 
-Code0 stopped on the third task because Prettier flagged two test files. I ran Prettier on both files myself and ran lint. Then I ran the third task again in Code0. Both checks passed, so I ran the last task on its own.
+CodeZero stopped on the third task because Prettier flagged two test files. I ran Prettier on both files myself and ran lint. Then I ran the third task again in CodeZero. Both checks passed, so I ran the last task on its own.
 
 The suite went from 29 tests to 102. All 102 passed, and lint was clean.
 
@@ -216,7 +216,7 @@ Proof: [7ad0f51](https://github.com/blabhardwaj/keepsake/commit/7ad0f5158458f752
 
 ### Task 4. Test what happens when Groq fails
 
-I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in Code0 to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. Code0 traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry. I checked the trace against `groq.js` myself before going on.
+I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in CodeZero to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. CodeZero traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry. I checked the trace against `groq.js` myself before going on.
 
 So I asked only for the unit tests that were missing in `groq.test.js`:
 
@@ -231,7 +231,7 @@ Proof: [64aa61e](https://github.com/blabhardwaj/keepsake/commit/64aa61e57eb82a42
 
 ### Task 5. Find and fix bugs
 
-I asked Code0 to look for bugs in four places: duplicate reports, search with odd characters, very long logs, and going back after saving. For each one I wanted the steps to reproduce it, what should happen, and the file it thought caused it. It reproduced five bugs through the API with a throwaway MongoDB and mock Groq, and through React Router tests.
+I asked CodeZero to look for bugs in four places: duplicate reports, search with odd characters, very long logs, and going back after saving. For each one I wanted the steps to reproduce it, what should happen, and the file it thought caused it. It reproduced five bugs through the API with a throwaway MongoDB and mock Groq, and through React Router tests.
 
 Two were about very long logs. A line over 1,000 characters can merge two different errors into one incident, and redaction can push the error line past the 20,000 character limit. I logged them in the [bug log](docs/BUGLOG.md) and left them open for now.
 
@@ -241,7 +241,7 @@ I had CodeZero fix the other three, with a test for each that failed before the 
 2. Pressing Back during a slow save pulled me into the incident once the save finished. Now it stays where I went.
 3. Searching for `!!!` or `C++` listed every incident. Now a search with nothing left to search returns no results.
 
-That meant `C++` found nothing, even when an incident had it in the title. I fixed that by hand for `C++` and had Code0 confirm it with a test. A fix for one word wasn't enough, so I asked Code0 to make it work for any term the search drops, like `C#`. It stopped for a planning step first. Run all then stopped again on Prettier, like in Task 3. Once the two files were formatted, all 110 tests passed and lint was clean. I also checked Back by hand in the browser.
+That meant `C++` found nothing, even when an incident had it in the title. I fixed that by hand for `C++` and had CodeZero confirm it with a test. A fix for one word wasn't enough, so I asked CodeZero to make it work for any term the search drops, like `C#`. It stopped for a planning step first. Run all then stopped again on Prettier, like in Task 3. Once the two files were formatted, all 110 tests passed and lint was clean. I also checked Back by hand in the browser.
 
 Proof: [7f0005b](https://github.com/blabhardwaj/keepsake/commit/7f0005b63ce962e1e11e49c1045a85a1d87fa0a7dfc4c00114c199e6fd633f41)
 

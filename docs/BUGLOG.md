@@ -18,4 +18,4 @@
 | 14 | Pressing Back while a report was saving returned to the list, then the completed save pulled the user into the incident page | The save handler redirected even after the report page unmounted | Redirect only while the report page is still mounted | [Report navigation tests](../client/tests/report.test.jsx) |
 | 15 | Searching incidents for `C++` or `C#` missed matching incidents | The tokenizer split on punctuation and discarded the remaining one-letter word | Match dropped terms that contain a letter or number as escaped, case-insensitive literals in the title, signature or analysis keywords. Mixed queries such as `C++ refused` require the literal match and the regular text search | [Incident list API tests](../server/tests/integration/list.test.js) |
 
-Code0 with Codex found bugs 10 to 15 and fixed 12 to 14. I fixed the `C++` search by hand, then Code0 made it work for any dropped term (15).
+CodeZero with Codex found bugs 10 to 15 and fixed 12 to 14. I fixed the `C++` search by hand, then CodeZero made it work for any dropped term (15).
