@@ -92,7 +92,7 @@
     @apply flex min-h-9 items-center gap-2.5 rounded-[0.625rem] px-2.5 font-medium text-zinc-800 transition-colors hover:bg-zinc-200;
   }
   .tiles {
-    @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.25rem),1fr))] gap-3;
+    @apply grid grid-cols-2 gap-3 *:last:col-span-2 @2xl:grid-cols-5 @2xl:*:last:col-span-1;
   }
   .pair {
     @apply grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start gap-4;
