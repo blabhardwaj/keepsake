@@ -113,11 +113,12 @@ Then fill in `server/.env`:
 
 | Setting | Meaning |
 |---|---|
-| `MONGODB_URI` | Where your MongoDB is |
+| `MONGODB_URI` | Your Atlas link. Replace `YOUR_PASSWORD` and `YOUR_CLUSTER`. A local MongoDB is `mongodb://127.0.0.1:27017/keepsake` |
 | `GROQ_API_KEY` | Your Groq key. With a wrong key the app still runs, without the AI parts |
 | `GROQ_MODEL` | Any Groq model that supports JSON mode |
 | `CLIENT_ORIGIN` | The one origin allowed to call the API |
 | `PORT` | The API's port |
+| `AI_RATE_LIMIT` | How many AI requests one person can make in a minute |
 
 ## 6. Run it
 
