@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { plural, toDay } from '../utils/format.js';
-import { ServiceTile, StatusBadge } from './Badges.jsx';
+import { RecurredBadge, ServiceTile, StatusBadge } from './Badges.jsx';
 import Fix from './Fix.jsx';
 import Icon from './Icon.jsx';
 
@@ -23,6 +23,7 @@ function ExactHead({ match }) {
           Same error signature · seen {plural(occurrenceCount, 'time')}
         </span>
         <StatusBadge value={status} />
+        {match.recurred && <RecurredBadge />}
       </div>
       <div className="flex items-center gap-3">
         <ServiceTile name={service} size="medium" />
@@ -43,7 +44,9 @@ export function ExactCard({ match, onLog, busy }) {
         <Fix
           fix={match.resolution}
           causeLabel="Root cause on record"
-          stepsLabel="Last recorded fix"
+          stepsLabel={
+            match.recurred ? "Last fix, which didn't hold" : 'Last recorded fix'
+          }
         />
       ) : (
         <p className="bg-panel text-soft rounded-[0.875rem] p-4">
@@ -89,7 +92,7 @@ function SimilarItem({ match, onLink, busy }) {
         </p>
         <p className="text-[0.8125rem] wrap-anywhere text-zinc-800">
           {lastFix
-            ? `Last fix: ${lastFix.fixSteps.join(', ')}`
+            ? `Last fix${match.recurred ? " (didn't hold)" : ''}: ${lastFix.fixSteps.join(', ')}`
             : 'No fix recorded yet'}
         </p>
       </div>

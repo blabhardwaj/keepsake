@@ -1,4 +1,5 @@
 import { Incident } from '../models/Incident.js';
+import { isRecurred } from './recurred.js';
 
 const MIN_SCORE = 2;
 const MAX_SIMILAR = 3;
@@ -33,7 +34,11 @@ const findExact = async (hash) => {
     .lean();
   if (!found) return null;
   const { resolutions, ...incident } = found;
-  return { ...incident, resolution: lastFix(found) };
+  return {
+    ...incident,
+    recurred: isRecurred(found),
+    resolution: lastFix(found),
+  };
 };
 
 const findSimilar = async (keywords, hash) => {
@@ -57,6 +62,7 @@ const findSimilar = async (keywords, hash) => {
       service: incident.service,
       severity: incident.severity,
       status: incident.status,
+      recurred: isRecurred(incident),
       occurrenceCount: incident.occurrenceCount,
       score: incident.score,
       matchedTerms: matchedTerms(terms, incident),
