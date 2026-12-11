@@ -195,6 +195,22 @@ The suite went from 29 tests to 102. All 102 passed, and lint was clean.
 
 Proof: [7ad0f51](https://github.com/blabhardwaj/keepsake/commit/7ad0f5158458f752720e6c1dc25ad703eb12df466df58baf180d1a32bca1297e)
 
+### Task 4. Test what happens when Groq fails
+
+I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in Code0 to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. Code0 traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry.
+
+So I asked only for the unit tests that were missing in `groq.test.js`:
+
+1. An invalid reply, then a valid one. Groq is called twice and the result is used.
+2. Two invalid replies. Groq is called twice and keepsake falls back.
+3. A 429 from Groq. Groq is called once and keepsake falls back.
+
+The app's own rate limit was already covered by the integration tests, so I left it out. 104 server tests and 1 client test passed, and lint was clean.
+
+Then I checked it by hand. I started the app with a wrong Groq key and pasted the MongoDB sample. The server logged a 401 from Groq but still returned `200`. The page showed the yellow "AI analysis unavailable" banner and still found the exact match, with the warning that the last fix didn't hold.
+
+Proof: [64aa61e](https://github.com/blabhardwaj/keepsake/commit/64aa61e57eb82a42b319f10fd219970fbdce4d72d3748c1d8cc5fc25bf5896d6)
+
 ---
 
 <p align="center">Made by Nishant Bhardwaj</p>
