@@ -177,6 +177,15 @@ What didn't go well:
 - It stopped for a planning step without asking me first, and only went on after I typed that it could plan. Once it also couldn't resume the earlier chat and started a fresh one.
 - Early on, the agent read my private notes in the folder above the repo. I added settings to keep it inside the repo.
 
+How the interface felt:
+
+- Everything sits in one panel with five tabs: Git Tree, Chat, Functions, Tasks and Graph. I didn't have to leave VS Code.
+- The Tasks panel was the clearest part. It shows the plan, the exact commands the plan allows and who approved them, so I always knew what the agent was allowed to run.
+- The chat shows the time, tokens and tool count under every reply, so I could see what each reply cost. Its steps are folded into rows like "Ran 4 commands", but a folded command only shows `pwsh.exe -C…`, so I had to open each one to see what it actually ran.
+- The Git Tree was easy to read. The branch, the unpushed commits and a Push button with a count were all in one place.
+- The Graph in the Files view was hard to use. With about 77 files the labels overlap in the middle, so it's hard to follow one file's links.
+- In Functions, the `spawn EINVAL` error showed as one small line of red text above the "Name all 15 features" button, with no hint about what to do next. The button stayed there, so it looked like it might still work.
+
 I checked its work myself. I read the assertions, ran the app by hand for the Groq fallback and the Back fix, and in Task 2 I broke the fingerprint code on purpose to make sure the tests would catch it.
 
 ## 9. Tasks I used CodeZero for
