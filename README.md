@@ -1,0 +1,202 @@
+<p align="center">
+  <img src="client/public/icon.svg" width="96" alt="keepsake icon">
+</p>
+
+<h1 align="center">keepsake</h1>
+
+<p align="center"><i>You've fixed this before. Here's how.</i></p>
+
+---
+
+## 1. About keepsake
+
+Errors come back. The fix usually lives in one person's head or in an old chat thread, so the next person starts from zero.
+
+keepsake is a web app that remembers the fix. I paste an error, an alert or a stack trace, and it tells me if the team has seen it before. If we have, I get the root cause and the steps that fixed it. If we haven't, I save it, and it's there for next time.
+
+It's made for small teams of 2 to 20 people who handle production errors from more than one place. The AI reads the error and explains it. Plain code does the matching, so the same error always lands on the same incident.
+
+## 2. Features
+
+| You do this | You get this |
+|---|---|
+| Paste an error | A summary, likely causes and checks to run, plus any past incident that matches |
+| Get an **exact match** | The last root cause and fix steps, and a warning if that fix didn't hold. One click logs it as another occurrence |
+| Get a **similar** match | The words that matched and the last fix. Nothing is linked until you confirm |
+| Get no match | A new incident with the fields filled in. You can change them before saving |
+| Resolve an incident | It asks for the root cause and at least one fix step |
+| See a fixed error again | It's marked **Recurred after fix**. Reopen it, and the old fix stays in the history |
+| Write a postmortem | A draft made only from recorded facts, which you edit and save |
+| Open the dashboard | Open and resolved counts, what recurs most, incidents per service, mean time to first fix |
+
+It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server.
+
+**What it doesn't do yet**
+
+This is a demo for one team, not a secure store for production logs.
+
+| Limit | What I'd do next |
+|---|---|
+| There's no login, so anyone who can reach the API can change things | Accounts and team workspaces |
+| Similar matches use keywords from the AI, so different wording can be missed, and there are none when Groq is down | Match by meaning with embeddings, and take keywords from the log as a backup |
+| Errors are pasted by hand | A webhook that uses the same save logic |
+| Secrets are masked with regex, so an unusual one can slip through | A tested secret scanner |
+| The fingerprint reads the error line and three stack frames, so two bugs that share them would merge | Let people split an incident |
+
+## 3. Technologies used
+
+| Part | What I used | Why |
+|---|---|---|
+| Database | MongoDB with Mongoose 8 | Incidents are nested documents: analysis, fixes, events |
+| API | Node.js and Express 5 | Routes, then controllers, then services, then models |
+| Frontend | React 18, Vite, React Router | Each page has its own URL |
+| Styling | Tailwind CSS | No UI library. The two charts are drawn by hand |
+| AI | Groq, through `groq-sdk` | Two jobs only: read an error, draft a postmortem |
+| Validation | Zod | Checks request bodies and Groq's replies |
+| Safety basics | helmet, cors, express-rate-limit | Safe headers, one allowed origin, a limit on AI calls |
+| Tests | Vitest, Supertest, mongodb-memory-server, React Testing Library | Real HTTP calls against a throwaway MongoDB, with Groq mocked |
+
+The model name lives in `.env`, because Groq's list changes often. The default is `openai/gpt-oss-120b`.
+
+## 4. Architecture
+
+![The path of an analyze request](docs/images/data-flow.png)
+
+```
+pasted log ──► redact secrets ──► normalize ──► fingerprint ──► exact match
+                     │
+                     └──► Groq ──► keywords ──► text search ──► similar matches
+```
+
+Some parts worth a look:
+
+- **The fingerprint decides, not the AI** ([fingerprint.js](server/src/utils/fingerprint.js)). It takes the error line and the top three stack frames, swaps ids, dates and addresses for placeholders, and hashes the result. The same error from another pod gives the same hash. Error codes are kept, so `E11000` and `E11001` stay different.
+- **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, keys and login details in URLs are masked before anything is sent to Groq or stored.
+- **Groq is allowed to fail** ([groq.js](server/src/services/groq.js)). Its reply has to pass a Zod schema. A bad reply gets one retry. After that, or on a timeout, the title comes from the error line and you fill in the rest.
+- **Two people can report the same new error at once** ([report.js](server/src/services/report.js)). A unique index lets only one incident through. The other report becomes an occurrence of it.
+- **"Recurred" is worked out, not stored** ([recurred.js](server/src/services/recurred.js)). If the error was last seen after the latest fix, that fix didn't hold.
+
+Nothing is saved while you analyze. You pick a path, and the server works out the fingerprint again when you save. It never trusts one sent by the browser.
+
+![The report flow](docs/images/user-flow.png)
+
+**The API**
+
+| Method and path under `/api` | What it does |
+|---|---|
+| `GET /health` | Is the API up, and is the database connected |
+| `GET /stats` | Dashboard numbers. `days` can be 14 or 90 |
+| `POST /incidents/analyze` | Analysis and matches. Saves nothing |
+| `POST /incidents` | Saves a new incident, or an occurrence if the fingerprint is known |
+| `GET /incidents` | List with `status`, `service`, `severity`, `recurred`, `q` and `page` |
+| `GET /incidents/:id` | One incident with its occurrences |
+| `PATCH /incidents/:id` | Edit title, service or severity |
+| `DELETE /incidents/:id` | Delete it and its occurrences |
+| `POST /incidents/:id/occurrences` | Link an error to this incident |
+| `PATCH /incidents/:id/resolve` | Record the root cause and fix steps |
+| `PATCH /incidents/:id/reopen` | Open it again and keep the old fix |
+| `POST /incidents/:id/postmortem` | Draft a postmortem. Saves nothing |
+| `PUT /incidents/:id/postmortem` | Save the postmortem |
+
+## 5. Setup
+
+You need Node.js 22.22.2 or newer, a MongoDB (local or a free Atlas cluster) and a [Groq API key](https://console.groq.com/keys).
+
+```bash
+git clone https://github.com/blabhardwaj/keepsake.git
+cd keepsake
+npm install
+cp server/.env.example server/.env
+```
+
+Then fill in `server/.env`:
+
+| Setting | Meaning |
+|---|---|
+| `MONGODB_URI` | Where your MongoDB is |
+| `GROQ_API_KEY` | Your Groq key. With a wrong key the app still runs, without the AI parts |
+| `GROQ_MODEL` | Any Groq model that supports JSON mode |
+| `CLIENT_ORIGIN` | The one origin allowed to call the API |
+| `PORT` | The API's port |
+
+## 6. Run it
+
+```bash
+npm run seed   # optional: adds five sample incidents
+npm run dev
+```
+
+Open http://localhost:5173. To try it, paste [samples/mongodb-refused.txt](samples/mongodb-refused.txt) with a different IP address or request id. It should still find the same incident.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the API on port 5000 and the app on port 5173 |
+| `npm run seed` | Adds the sample incidents, only if the database is empty |
+| `npm test` | Runs the server and client tests. The first run downloads a MongoDB binary |
+| `npm run lint` | ESLint and Prettier |
+| `npm run build` | Builds the client |
+
+The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with the cause and the fix for each one.
+
+## 7. Screenshots
+
+<p align="center"><img src="docs/images/report.png" width="760" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix"></p>
+
+This one is from a run with no working Groq key. The AI part is off, and the match still works, because matching never asks the AI. It also warns that the last fix didn't hold.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/dashboard.png" width="380" alt="Dashboard"><br><sub>The dashboard</sub></td>
+    <td align="center"><img src="docs/images/incidents.png" width="380" alt="Incident list"><br><sub>All incidents</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/incident.png" width="380" alt="Incident page with fix history"><br><sub>One incident and its fix history</sub></td>
+    <td align="center"><img src="docs/images/phone.png" width="170" alt="Incident page on a phone"><br><sub>On a phone</sub></td>
+  </tr>
+</table>
+
+These use the sample data from `npm run seed`.
+
+## 8. AI development experience: how I used Code0
+
+## 9. Tasks I used Code0 for
+
+### Task 1
+
+**Task**
+
+**What I asked Code0**
+
+**What it produced**
+
+**What I checked or changed myself**
+
+**Outcome (commit link)**
+
+### Task 2
+
+**Task**
+
+**What I asked Code0**
+
+**What it produced**
+
+**What I checked or changed myself**
+
+**Outcome (commit link)**
+
+### Task 3
+
+**Task**
+
+**What I asked Code0**
+
+**What it produced**
+
+**What I checked or changed myself**
+
+**Outcome (commit link)**
+
+---
+
+<p align="center">Made by Nishant Bhardwaj</p>
