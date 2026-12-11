@@ -1,0 +1,19 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['tests/**/*.test.js'],
+    hookTimeout: 120_000,
+    alias: {
+      'groq-sdk': new URL('./tests/helpers/groqMock.js', import.meta.url)
+        .pathname,
+    },
+    env: {
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/unused',
+      GROQ_API_KEY: 'test',
+      GROQ_MODEL: 'test-model',
+      CLIENT_ORIGIN: 'http://localhost:5173',
+      AI_RATE_LIMIT: '1000',
+    },
+  },
+});
