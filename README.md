@@ -47,7 +47,7 @@ This is a demo for one team, not a secure store for production logs.
 
 | Part | What I used | Why |
 |---|---|---|
-| Database | MongoDB with Mongoose 8 | Incidents are nested documents: analysis, fixes, events |
+| Database | MongoDB with Mongoose 9 | Incidents are nested documents: analysis, fixes, events |
 | API | Node.js and Express 5 | Routes, then controllers, then services, then models |
 | Frontend | React 18, Vite, React Router | Each page has its own URL |
 | Styling | Tailwind CSS | No UI library. The two charts are drawn by hand |
