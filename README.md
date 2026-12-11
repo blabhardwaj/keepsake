@@ -166,11 +166,20 @@ These use the sample data from `npm run seed`.
 
 I asked Code0 to check the API table against the Express routes and make a test checklist. All 13 routes matched. It found two things worth testing. Health still returns `200` when MongoDB is down, and stats takes any whole number from `1` to `90`. I’d only listed `14` and `90` in the README.
 
+Proof - https://github.com/blabhardwaj/keepsake/commit/20c53db63820ccdf88539c197e2632528ccaeb4578ae32ec4c0a28910f4b95fc
+
 ### Task 2. Test redaction and fingerprints
 
 I asked Code0 to read the redaction and fingerprint code and list what was worth testing before writing anything. It added 25 tests. The same error still gets the same hash when the timestamp, request ID, IP or pod changes. Different MongoDB and HTTP error codes give different hashes. The tests also check empty input and a 20,000-character line.
-I reviewed the assertions and spotted two cases that were missing. Code0's first run passed all 27 tests, and lint was clean.
-I had Code0 add the two cases, then removed the pod suffix rule from `fingerprint.js` by hand. Six tests failed. I restored the file with Git, ran the tests again and all 29 passed.
+Code0's first run passed all 27 tests (25 unit tests + 2 old smoke tests), and lint was clean.
+I reviewed the assertions and found two more test cases that could be added, and had Code0 add the two cases.
+
+1. In redact.test.js, use one log line with both a password and a bearer token. Check that both are masked, the rest of the line stays intact, and redacting it again gives the same result.
+2. In fingerprint.test.js, use the same error from two pods with different base names, like api and worker. Check that the generated suffixes are normalized, the base names are preserved, and the hashes differ.
+
+Then I removed the pod suffix rule from `fingerprint.js` by hand to see if the tests will fail or not. Six tests failed. I restored the file with Git, ran the tests again and all 29 passed.
+
+Proof - https://github.com/blabhardwaj/keepsake/commit/51a8df2697336de5e0c0eada0a81276283fc389340503b8ad74dec27e1ae5943
 
 ### Task 3
 
