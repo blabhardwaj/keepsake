@@ -85,7 +85,7 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | Method and path under `/api` | What it does |
 |---|---|
 | `GET /health` | Is the API up, and is the database connected |
-| `GET /stats` | Dashboard numbers. `days` can be 14 or 90 |
+| `GET /stats` | Dashboard numbers. `days` can be any whole number from 1 to 90. The default is 14 |
 | `POST /incidents/analyze` | Analysis and matches. Saves nothing |
 | `POST /incidents` | Saves a new incident, or an occurrence if the fingerprint is known |
 | `GET /incidents` | List with `status`, `service`, `severity`, `recurred`, `q` and `page` |
@@ -162,29 +162,15 @@ These use the sample data from `npm run seed`.
 
 ## 9. Tasks I used Code0 for
 
-### Task 1
+### Task 1. Check the API
 
-**Task**
+I asked Code0 to check the API table against the Express routes and make a test checklist. All 13 routes matched. It found two things worth testing. Health still returns `200` when MongoDB is down, and stats takes any whole number from `1` to `90`. I’d only listed `14` and `90` in the README.
 
-**What I asked Code0**
+### Task 2. Test redaction and fingerprints
 
-**What it produced**
+I asked Code0 to read the redaction and fingerprint code and list what was worth testing before writing anything. It added 25 tests. The same error still gets the same hash when the timestamp, request ID, IP or pod changes. Different MongoDB and HTTP error codes give different hashes. The tests also check empty input and a 20,000-character line.
 
-**What I checked or changed myself**
-
-**Outcome (commit link)**
-
-### Task 2
-
-**Task**
-
-**What I asked Code0**
-
-**What it produced**
-
-**What I checked or changed myself**
-
-**Outcome (commit link)**
+I reviewed the assertions and had Code0 add two cases I thought were missing. I removed the pod suffix rule from `fingerprint.js` by hand and ran the tests. Six failed. I restored the file with Git, ran the tests again and all 29 passed.
 
 ### Task 3
 

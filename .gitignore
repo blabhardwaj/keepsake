@@ -6,3 +6,5 @@ coverage/
 CLAUDE.md
 .claude/
 KEEPSAKE*.md
+AGENTS.md
+.codex/
