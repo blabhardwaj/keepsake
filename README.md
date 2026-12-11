@@ -183,17 +183,17 @@ Then I removed the pod suffix rule from `fingerprint.js` by hand to check that t
 
 Proof: [51a8df2](https://github.com/blabhardwaj/keepsake/commit/51a8df2697336de5e0c0eada0a81276283fc389340503b8ad74dec27e1ae5943)
 
-### Task 3
+### Task 3. Test the whole API
 
-**Task**
+I turned the checklist from Task 1 into four tasks in Code0. They covered the system routes, analysis and reports, incident management, and recurrence and postmortems. I pressed Run all. Code0 worked through the tasks one at a time with Codex and recorded the output of `npm test` and `npm run lint` before marking each task done.
 
-**What I asked Code0**
+The tests call the real Express routes with Supertest. They use a throwaway MongoDB and mock Groq. I wanted to check that analyzing a log saves nothing, that two people reporting the same new error at once get one incident with two occurrences, and that reopening an incident keeps the old fix. The tests also check that a draft postmortem stays out of the database until I save it.
 
-**What it produced**
+Code0 stopped on the third task because Prettier flagged two test files. I ran Prettier on both files myself and ran lint. Then I ran the third task again in Code0. Both checks passed, so I ran the last task on its own.
 
-**What I checked or changed myself**
+The suite went from 29 tests to 102. All 102 passed, and lint was clean.
 
-**Outcome (commit link)**
+Proof: [7ad0f51](https://github.com/blabhardwaj/keepsake/commit/7ad0f5158458f752720e6c1dc25ad703eb12df466df58baf180d1a32bca1297e)
 
 ---
 
