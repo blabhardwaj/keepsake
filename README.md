@@ -198,18 +198,32 @@ Proof: [7ad0f51](https://github.com/blabhardwaj/keepsake/commit/7ad0f5158458f752
 ### Task 4. Test what happens when Groq fails
 
 I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in Code0 to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. Code0 traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry. I checked the trace against `groq.js` myself before going on.
-
 So I asked only for the unit tests that were missing in `groq.test.js`:
 
 1. An invalid reply, then a valid one. Groq is called twice and the result is used.
 2. Two invalid replies. Groq is called twice and keepsake falls back.
 3. A 429 from Groq. Groq is called once and keepsake falls back.
 
-The app's own rate limit was already covered by the integration tests, so I left it out. 104 server tests and 1 client test passed, and lint was clean.
-
+104 server tests and 1 client test passed, and lint was clean.
 Then I checked it by hand. I started the app with a wrong Groq key and pasted the MongoDB sample. The server logged a 401 from Groq but still returned `200`. The page showed the yellow "AI analysis unavailable" banner and still found the exact match, with the warning that the last fix didn't hold.
 
 Proof: [64aa61e](https://github.com/blabhardwaj/keepsake/commit/64aa61e57eb82a42b319f10fd219970fbdce4d72d3748c1d8cc5fc25bf5896d6)
+
+### Task 5. Find and fix bugs
+
+I asked Code0 to look for bugs in four places: duplicate reports, search with odd characters, very long logs, and going back after saving. For each one I wanted the steps to reproduce it, what should happen, and the file it thought caused it. It reproduced five bugs through the API with a throwaway MongoDB and mock Groq, and through React Router tests.
+
+Two were about very long logs. A line over 1,000 characters can merge two different errors into one incident, and redaction can push the error line past the 20,000 character limit. These are rare, so I logged them in the [bug log](docs/BUGLOG.md) and left them open.
+
+I had Code0 fix the other three, with a test for each that failed before the fix:
+
+1. Back after saving opened a blank report form. Now it goes back to the list with its filters.
+2. Pressing Back during a slow save pulled me into the incident once the save finished. Now it stays where I went.
+3. Searching for `!!!` or `C++` listed every incident. Now a search with nothing left to search returns no results.
+
+That meant `C++` found nothing, even when an incident had it in the title. I fixed that by hand for `C++` and had Code0 confirm it with a test. A fix for one word wasn't enough, so I asked Code0 to make it work for any term the search drops, like `C#`. It stopped for a planning step first. Run all then stopped again on Prettier, like in Task 3. Once the two files were formatted, all 110 tests passed and lint was clean.
+
+Proof: [7f0005b](https://github.com/blabhardwaj/keepsake/commit/7f0005b63ce962e1e11e49c1045a85a1d87fa0a7dfc4c00114c199e6fd633f41)
 
 ---
 
