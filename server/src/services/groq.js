@@ -88,7 +88,7 @@ export const analyze = async ({ log, environment, source }) => {
 export const draftPostmortem = async (facts) => {
   const prompt = wrap('facts', JSON.stringify(facts, null, 2));
   try {
-    return await askJson(POSTMORTEM, prompt, postmortemReply, 4000);
+    return await askJson(POSTMORTEM, prompt, postmortemReply, 3000);
   } catch (err) {
     console.error(`Groq postmortem failed: ${err.message}`);
     throw new AppError(

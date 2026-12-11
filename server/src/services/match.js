@@ -1,7 +1,7 @@
 import { Incident } from '../models/Incident.js';
 import { isRecurred } from './recurred.js';
 
-const MIN_SCORE = 2;
+const MIN_SCORE = 3;
 const MAX_SIMILAR = 3;
 
 export const toWords = (text) => [

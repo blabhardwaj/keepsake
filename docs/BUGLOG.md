@@ -10,3 +10,4 @@
 | 6 | On a phone the status in "Top recurring" was cut off | The cell padding was too wide for the screen | Use less padding on small screens | None, checked by eye |
 | 7 | The postmortem page said "open again" for an incident that was never resolved | One message covered both cases | Reword it so it's true for both | None yet |
 | 8 | Reporting an error again showed the last fix as good, even when it had already failed | The match result left out the recurred flag | Return `recurred` with every match and say the fix didn't hold | None yet |
+| 9 | A MongoDB timeout listed an out of memory pod and an S3 error as similar | One shared word like `kubernetes` was enough to pass the minimum score, and the AI kept returning platform words as keywords | Raise the minimum score from 2 to 3 and tell the AI to leave platform words out. Seven real examples then matched correctly | None yet |

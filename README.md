@@ -56,7 +56,7 @@ This is a demo for one team, not a secure store for production logs.
 | Safety basics | helmet, cors, express-rate-limit | Safe headers, one allowed origin, a limit on AI calls |
 | Tests | Vitest, Supertest, mongodb-memory-server, React Testing Library | Real HTTP calls against a throwaway MongoDB, with Groq mocked |
 
-The model name lives in `.env`, because Groq's list changes often. The default is `openai/gpt-oss-120b`.
+The model name lives in `.env`, because Groq's list changes often. The default is `openai/gpt-oss-120b`. Groq limits tokens per minute, so long logs are shortened before they're sent. If the limit is hit, keepsake carries on without the AI part.
 
 ## 4. Architecture
 
