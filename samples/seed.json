@@ -1,0 +1,94 @@
+[
+  {
+    "file": "mongodb-refused.txt",
+    "environment": "production",
+    "source": "kubernetes",
+    "reportedBy": "Priya",
+    "fields": {
+      "title": "MongoDB connection refused",
+      "service": "orders-api",
+      "errorType": "MongoServerSelectionError",
+      "severity": "high"
+    },
+    "seen": [310, 262, 215, 190, 97, 26, 3],
+    "fix": {
+      "hours": 188,
+      "resolvedBy": "Priya",
+      "rootCause": "Connection pool exhausted after a deploy raised worker concurrency from 4 to 12.",
+      "fixSteps": [
+        "Lower worker concurrency back to 4",
+        "Raise maxPoolSize from 10 to 30",
+        "Restart the orders-api pods"
+      ]
+    }
+  },
+  {
+    "file": "k8s-oomkilled.txt",
+    "environment": "production",
+    "source": "kubernetes",
+    "reportedBy": "Arjun",
+    "fields": {
+      "title": "Report worker killed for using too much memory",
+      "service": "report-worker",
+      "errorType": "OOMKilled",
+      "severity": "high"
+    },
+    "seen": [280, 170, 120, 74, 50, 5]
+  },
+  {
+    "file": "jwt-expired.txt",
+    "environment": "staging",
+    "source": "app log",
+    "reportedBy": "Arjun",
+    "fields": {
+      "title": "Session check fails with an expired JWT",
+      "service": "auth-service",
+      "errorType": "TokenExpiredError",
+      "severity": "medium"
+    },
+    "seen": [146, 143, 99],
+    "fix": {
+      "hours": 95,
+      "resolvedBy": "Arjun",
+      "rootCause": "Clock drift of about 90 seconds on two auth nodes made fresh tokens look expired.",
+      "fixSteps": [
+        "Enable NTP sync on the auth nodes",
+        "Allow 30 seconds of clock skew when verifying tokens"
+      ]
+    }
+  },
+  {
+    "file": "s3-access-denied.txt",
+    "environment": "production",
+    "source": "cloudwatch",
+    "reportedBy": "Priya",
+    "fields": {
+      "title": "S3 AccessDenied when uploading media",
+      "service": "media-uploader",
+      "errorType": "AccessDenied",
+      "severity": "medium"
+    },
+    "seen": [122, 121],
+    "fix": {
+      "hours": 118,
+      "resolvedBy": "Priya",
+      "rootCause": "The bucket was renamed, but the role policy still pointed at the old name.",
+      "fixSteps": [
+        "Add s3:PutObject for the new bucket to the media-uploader role"
+      ]
+    }
+  },
+  {
+    "file": "node-typeerror.txt",
+    "environment": "development",
+    "source": "sentry",
+    "reportedBy": "Nishant",
+    "fields": {
+      "title": "Checkout summary crashes on an empty cart",
+      "service": "checkout-web",
+      "errorType": "TypeError",
+      "severity": "low"
+    },
+    "seen": [20]
+  }
+]
