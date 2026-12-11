@@ -197,7 +197,7 @@ Proof: [7ad0f51](https://github.com/blabhardwaj/keepsake/commit/7ad0f5158458f752
 
 ### Task 4. Test what happens when Groq fails
 
-I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in Code0 to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. Code0 traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry.
+I wanted to know what keepsake does when Groq is down or sends back something it can't use. I first tried the Functions view in Code0 to follow the analyze feature, but naming the features failed on Windows with `spawn EINVAL`. So I asked in the chat instead. Code0 traced analyze from the Report page to `groq.js` in 8 steps, with the file for each one. It also pointed out that `analyze.test.js` already had a test for the retry. I checked the trace against `groq.js` myself before going on.
 
 So I asked only for the unit tests that were missing in `groq.test.js`:
 
