@@ -169,8 +169,8 @@ I asked Code0 to check the API table against the Express routes and make a test 
 ### Task 2. Test redaction and fingerprints
 
 I asked Code0 to read the redaction and fingerprint code and list what was worth testing before writing anything. It added 25 tests. The same error still gets the same hash when the timestamp, request ID, IP or pod changes. Different MongoDB and HTTP error codes give different hashes. The tests also check empty input and a 20,000-character line.
-
-I reviewed the assertions and had Code0 add two cases I thought were missing. I removed the pod suffix rule from `fingerprint.js` by hand and ran the tests. Six failed. I restored the file with Git, ran the tests again and all 29 passed.
+I reviewed the assertions and spotted two cases that were missing. Code0's first run passed all 27 tests, and lint was clean.
+I had Code0 add the two cases, then removed the pod suffix rule from `fingerprint.js` by hand. Six tests failed. I restored the file with Git, ran the tests again and all 29 passed.
 
 ### Task 3
 
