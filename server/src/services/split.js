@@ -112,6 +112,5 @@ export const splitOccurrence = async (
     $set: await recount(parent._id),
     $push: { events: { type: 'split', at, by, note } },
   });
-  const { embedding, ...view } = created.toObject();
-  return toView(view);
+  return toView(created.toObject());
 };

@@ -6,6 +6,9 @@ import { ErrorBanner } from './StateViews.jsx';
 
 const HOOKS =
   'Webhooks send this as X-Keepsake-Token or as a Bearer token. A new one replaces the old one.';
+const SAVED =
+  'Saved. Enter a new one to replace it, or save empty to remove it.';
+const UNSET = 'From your Sentry integration. Used to check each request.';
 
 function Secret({ label, value }) {
   return (
@@ -16,92 +19,70 @@ function Secret({ label, value }) {
   );
 }
 
-function Invite({ code }) {
-  const [current, setCurrent] = useState(code);
-  const action = useAction(async () =>
-    setCurrent((await newInvite()).inviteCode),
-  );
+function Block({ title, label, action, children }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="font-semibold">Invite code</h3>
-      <Secret
-        label="New members enter this when they sign up:"
-        value={current}
-      />
+      <h3 className="font-semibold">{title}</h3>
+      {children}
       <button
         type="button"
         onClick={action.run}
         disabled={action.busy}
         className="btn-small self-start"
       >
-        Make a new code
+        {label}
       </button>
       <ErrorBanner error={action.error} />
     </div>
   );
 }
 
-function HookToken({ hasToken }) {
+function Keys({ workspace }) {
+  const [code, setCode] = useState(workspace.inviteCode);
   const [token, setToken] = useState('');
-  const action = useAction(async () => setToken((await newHookToken()).token));
+  const invite = useAction(async () => setCode((await newInvite()).inviteCode));
+  const hook = useAction(async () => setToken((await newHookToken()).token));
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="font-semibold">Webhook token</h3>
-      <p className="text-soft text-[0.8125rem]">{HOOKS}</p>
-      {token && <Secret label="Copy it now. It is shown once:" value={token} />}
-      {!token && (
-        <p className="text-[0.8125rem]">
-          {hasToken ? 'A token is set.' : 'No token yet.'}
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={action.run}
-        disabled={action.busy}
-        className="btn-small self-start"
-      >
-        Make a new token
-      </button>
-      <ErrorBanner error={action.error} />
-    </div>
+    <>
+      <Block title="Invite code" label="Make a new code" action={invite}>
+        <Secret
+          label="New members enter this when they sign up:"
+          value={code}
+        />
+      </Block>
+      <Block title="Webhook token" label="Make a new token" action={hook}>
+        <p className="text-soft text-[0.8125rem]">{HOOKS}</p>
+        {token ? (
+          <Secret label="Copy it now. It is shown once:" value={token} />
+        ) : (
+          <p className="text-[0.8125rem]">
+            {workspace.hasHookToken ? 'A token is set.' : 'No token yet.'}
+          </p>
+        )}
+      </Block>
+    </>
   );
 }
 
-function SentrySecret({ workspaceId, isSet }) {
+function SentrySecret({ workspace }) {
   const [secret, setValue] = useState('');
-  const [saved, setSaved] = useState(isSet);
+  const [isSaved, setSaved] = useState(workspace.hasSentrySecret);
   const action = useAction(async () => {
     setSaved((await setSentry(secret)).hasSentrySecret);
     setValue('');
   });
+  const url = `${window.location.origin}/api/hooks/sentry/${workspace._id}`;
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="font-semibold">Sentry</h3>
-      <Secret
-        label="Webhook URL:"
-        value={`${window.location.origin}/api/hooks/sentry/${workspaceId}`}
-      />
+    <Block title="Sentry" label="Save secret" action={action}>
+      <Secret label="Webhook URL:" value={url} />
       <Field
         label="Client secret"
-        hint={
-          saved
-            ? 'Saved. Enter a new one to replace it, or save empty to remove it.'
-            : 'From your Sentry integration. Used to check each request.'
-        }
+        hint={isSaved ? SAVED : UNSET}
         type="password"
         value={secret}
         onChange={(event) => setValue(event.target.value)}
       />
-      <button
-        type="button"
-        onClick={action.run}
-        disabled={action.busy}
-        className="btn-small self-start"
-      >
-        Save secret
-      </button>
-      <ErrorBanner error={action.error} />
-    </div>
+    </Block>
   );
 }
 
@@ -109,12 +90,8 @@ export default function TeamKeys({ workspace }) {
   return (
     <section className="card-body gap-5">
       <h2 className="text-lg">Team settings</h2>
-      <Invite code={workspace.inviteCode} />
-      <HookToken hasToken={workspace.hasHookToken} />
-      <SentrySecret
-        workspaceId={workspace._id}
-        isSet={workspace.hasSentrySecret}
-      />
+      <Keys workspace={workspace} />
+      <SentrySecret workspace={workspace} />
     </section>
   );
 }

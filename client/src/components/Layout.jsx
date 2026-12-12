@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { getStats } from '../api/api.js';
 import { useAsync } from '../hooks/useAsync.js';
@@ -27,7 +27,9 @@ export default function Layout() {
       <div className="flex min-h-dvh flex-col gap-2.5 p-2.5 md:flex-row md:items-start">
         <Sidebar services={services} onSearch={search} />
         <main className="card @container min-w-0 flex-1 md:min-h-[calc(100dvh-1.25rem)]">
-          <Outlet />
+          <Suspense fallback={<p className="text-soft p-5.5">Loading…</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </Services.Provider>

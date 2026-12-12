@@ -1,6 +1,6 @@
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
-import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, inject } from 'vitest';
 import { closeDb, connectDb } from '../src/config/db.js';
 import { User } from '../src/models/User.js';
 import { Workspace } from '../src/models/Workspace.js';
@@ -32,11 +32,9 @@ export const addTestUser = async () => {
 };
 
 export const useDb = () => {
-  let mongo;
-
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
-    await connectDb(mongo.getUri());
+    const name = `test-${randomUUID()}`;
+    await connectDb(inject('mongoUri').replace(/\/?(\?|$)/, `/${name}$1`));
   });
 
   beforeEach(addTestUser);
@@ -47,7 +45,7 @@ export const useDb = () => {
   });
 
   afterAll(async () => {
+    await mongoose.connection.dropDatabase();
     await closeDb();
-    await mongo?.stop();
   });
 };

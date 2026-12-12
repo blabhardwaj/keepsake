@@ -1,6 +1,6 @@
 import { Incident } from '../models/Incident.js';
 import { logWords } from '../utils/keywords.js';
-import { cosine, embed, toText } from './embed.js';
+import { cosine, embed, fromBytes, toText } from './embed.js';
 import { isRecurred } from './recurred.js';
 
 const MIN_SCORE = 3;
@@ -83,23 +83,28 @@ const byWords = async (workspace, terms, hash) => {
 
 const bySense = async (workspace, vector, hash) => {
   if (!vector) return [];
-  const found = await Incident.find({
+  const stored = await Incident.find({
     workspace,
     fingerprints: { $ne: hash },
-    embedding: { $exists: true },
+    vector: { $exists: true },
   })
-    .select('+embedding')
+    .select('vector')
     .sort({ lastSeenAt: -1 })
     .limit(MAX_SCAN)
     .lean();
-  return found
-    .map(({ embedding, ...incident }) => ({
-      ...incident,
-      sense: Math.round(cosine(vector, embedding) * 100) / 100,
+  const best = stored
+    .map(({ _id, vector: bytes }) => ({
+      _id,
+      sense: Math.round(cosine(vector, fromBytes(bytes)) * 100) / 100,
     }))
-    .filter((incident) => incident.sense >= MIN_SENSE)
+    .filter(({ sense }) => sense >= MIN_SENSE)
     .sort((a, b) => b.sense - a.sense)
     .slice(0, MAX_SIMILAR);
+  const found = await Incident.find({ _id: best.map(({ _id }) => _id) }).lean();
+  const byId = new Map(
+    found.map((incident) => [String(incident._id), incident]),
+  );
+  return best.map(({ _id, sense }) => ({ ...byId.get(String(_id)), sense }));
 };
 
 const merge = (words, senses) => {

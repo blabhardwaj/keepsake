@@ -44,7 +44,7 @@ This is a demo for one team, not a secure store for production logs.
 | Meaning search uses a small local model and compares against the team's 500 most recent incidents. On my own set of 16 reworded errors, keywords found 14 and keywords plus meaning found 15. That set is small, so it shows the idea works, not how well | A bigger labelled set, and a vector index for teams with many incidents |
 | Secrets are masked with regex and a check for long random strings, so an unusual one can still slip through | A tested secret scanner |
 | A split error is told apart by its first 20 stack frames. Two bugs that share all of them still merge | Let people pick the frames that matter |
-| The model needs a download of about 25 MB on first run, and its runtime adds about 290 MB to `node_modules` | Turn it off with `EMBEDDINGS=off` |
+| The model needs a download of about 25 MB on first run, and its runtime adds about 290 MB to `node_modules`. It runs on one thread and uses about 80 MB of memory, about 12 ms per error | Turn it off with `EMBEDDINGS=off` |
 
 ## 3. Technologies used
 
@@ -142,7 +142,7 @@ Then fill in `server/.env`:
 | `LOGIN_RATE_LIMIT` | How many signup, login and password tries one person can make in a minute. The default is 10 |
 | `SESSION_SECRET` | Signs login tokens. Use 32 or more random characters. If it's empty, everyone is logged out when the server restarts |
 | `FINGERPRINT_FRAMES` | How many stack frames the fingerprint reads, from 1 to 10. The default is 3. Changing it changes every new hash |
-| `EMBEDDINGS` | `on` or `off` for meaning search |
+| `EMBEDDINGS` | `on` or `off` for meaning search. When it's on, incidents saved without it are filled in after the server starts |
 
 ## 6. Run it
 

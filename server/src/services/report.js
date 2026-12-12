@@ -2,7 +2,7 @@ import { Incident } from '../models/Incident.js';
 import { Occurrence } from '../models/Occurrence.js';
 import { missing } from '../utils/AppError.js';
 import { readLog } from '../utils/fingerprint.js';
-import { embed, toText } from './embed.js';
+import { embed, toBytes, toText } from './embed.js';
 import { toView } from './incident.js';
 import { findOwner } from './match.js';
 
@@ -43,7 +43,7 @@ const addOccurrence = async (workspace, id, entry, extra = {}) => {
 export const newIncident = async (workspace, analysis, read, at, event) => {
   const { title, service, errorType, severity, ...details } = analysis;
   const text = toText({ ...analysis, signature: read.signature });
-  const embedding = await embed(text);
+  const vector = toBytes(await embed(text));
   return Incident.create({
     workspace,
     title,
@@ -52,7 +52,7 @@ export const newIncident = async (workspace, analysis, read, at, event) => {
     severity,
     fingerprints: [read.hash],
     ...(read.deepPrints && { deepPrints: read.deepPrints }),
-    ...(embedding && { embedding }),
+    ...(vector && { vector }),
     signature: read.signature,
     sampleLog: read.log,
     analysis: details,
@@ -73,8 +73,7 @@ const createIncident = async (workspace, report, read, entry) => {
     await Incident.deleteOne({ _id: incident._id });
     throw err;
   }
-  const { embedding, ...view } = incident.toObject();
-  return toView(view);
+  return toView(incident.toObject());
 };
 
 export const saveReport = async (

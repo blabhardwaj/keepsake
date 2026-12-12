@@ -21,7 +21,7 @@ const literalFilter = (term) => {
   };
 };
 
-export const toView = ({ sampleLog, ...incident }) => ({
+export const toView = ({ sampleLog, vector, ...incident }) => ({
   ...incident,
   recurred: isRecurred(incident),
 });

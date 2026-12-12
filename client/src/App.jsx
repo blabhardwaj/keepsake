@@ -1,12 +1,14 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import IncidentDetail from './pages/IncidentDetail.jsx';
-import IncidentList from './pages/IncidentList.jsx';
-import NotFound from './pages/NotFound.jsx';
-import Postmortem from './pages/Postmortem.jsx';
-import ReportIncident from './pages/ReportIncident.jsx';
-import Team from './pages/Team.jsx';
+
+const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
+const IncidentDetail = lazy(() => import('./pages/IncidentDetail.jsx'));
+const IncidentList = lazy(() => import('./pages/IncidentList.jsx'));
+const NotFound = lazy(() => import('./pages/NotFound.jsx'));
+const Postmortem = lazy(() => import('./pages/Postmortem.jsx'));
+const ReportIncident = lazy(() => import('./pages/ReportIncident.jsx'));
+const Team = lazy(() => import('./pages/Team.jsx'));
 
 export default function App() {
   return (

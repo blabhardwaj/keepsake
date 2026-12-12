@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { Incident } from '../../src/models/Incident.js';
+import { fillVectors } from '../../src/services/embed.js';
 import { run } from '../helpers/embedMock.js';
 import { create, replyJson } from '../helpers/groqMock.js';
 import { api, incidentsUrl, saveIncident } from '../helpers/reports.js';
-import { useDb } from '../setup.js';
+import { testSpace, useDb } from '../setup.js';
 
 vi.mock('../../src/config/env.js', async (importOriginal) => {
   const { env } = await importOriginal();
@@ -41,8 +42,8 @@ const analyze = (rawLog) =>
 
 it('stores an embedding and finds a reworded error by meaning', async () => {
   const { _id } = await saveIncident(stored);
-  const saved = await Incident.findById(_id).select('+embedding').lean();
-  expect(saved.embedding.length).toBeGreaterThan(0);
+  const saved = await Incident.findById(_id).select('+vector').lean();
+  expect(saved.vector.length()).toBe(64 * 4);
 
   replyJson(reworded);
   const { body } = await analyze('QueueError: frozen consumer thread').expect(
@@ -88,4 +89,30 @@ it('leaves out unrelated incidents and the exact match', async () => {
   expect(other.body.matches.similar).toEqual([]);
   expect(same.body.matches.exact._id).toBe(_id);
   expect(same.body.matches.similar).toEqual([]);
+});
+
+it('fills vectors for incidents saved without one', async () => {
+  const { _id } = await saveIncident(stored);
+  await Incident.updateOne({ _id }, { $unset: { vector: 1 } });
+  await Incident.create({
+    workspace: testSpace,
+    title: 'Old incident',
+    service: 'queue',
+    fingerprints: ['old'],
+    firstSeenAt: new Date(),
+    lastSeenAt: new Date(),
+  });
+
+  expect(await fillVectors()).toBe(2);
+  expect(await Incident.countDocuments({ vector: { $exists: false } })).toBe(0);
+  expect(await fillVectors()).toBe(0);
+
+  replyJson(reworded);
+  const { body } = await analyze('QueueError: frozen consumer thread').expect(
+    200,
+  );
+  expect(body.matches.similar[0]).toMatchObject({
+    _id,
+    sense: expect.any(Number),
+  });
 });

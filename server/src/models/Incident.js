@@ -64,7 +64,7 @@ const schema = new Schema(
     status: { type: String, enum: ['open', 'resolved'], default: 'open' },
     fingerprints: [String],
     deepPrints: { type: [String], default: undefined },
-    embedding: { type: [Number], default: undefined, select: false },
+    vector: { type: Buffer, select: false },
     signature: String,
     sampleLog: { type: String, maxlength: 20000 },
     analysis,

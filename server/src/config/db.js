@@ -3,7 +3,10 @@ import mongoose from 'mongoose';
 const STATES = ['disconnected', 'connected', 'connecting', 'disconnecting'];
 
 export const connectDb = async (uri) => {
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+  await mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 5000,
+    maxPoolSize: 10,
+  });
   await Promise.all(
     Object.values(mongoose.models).map((model) => model.syncIndexes()),
   );
