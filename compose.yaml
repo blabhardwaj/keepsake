@@ -7,7 +7,7 @@ x-logs: &logs
 services:
   app:
     build: .
-    image: keepsake
+    image: ${APP_IMAGE:-ghcr.io/blabhardwaj/keepsake:latest}
     restart: unless-stopped
     env_file: server/.env
     environment:

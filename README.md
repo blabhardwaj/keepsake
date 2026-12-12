@@ -181,7 +181,11 @@ One image holds the API, the built app and the meaning search model, so nothing 
 docker compose up -d --build
 ```
 
-It reads `server/.env` and serves everything on port 5000. On an e2-micro, use MongoDB Atlas. If you'd rather run MongoDB next to it, add `--profile localdb` and set `MONGODB_URI=mongodb://mongo:27017/keepsake`. MongoDB then gets a small cache, but both together are tight on 1 GB.
+It reads `server/.env` and serves everything on port 5000. On a server, skip the build. Every push to `main` runs lint, tests and the build on GitHub, then builds the image and publishes it as `ghcr.io/blabhardwaj/keepsake`. The server only pulls it:
+
+```bash
+docker compose pull && docker compose up -d
+``` On an e2-micro, use MongoDB Atlas. If you'd rather run MongoDB next to it, add `--profile localdb` and set `MONGODB_URI=mongodb://mongo:27017/keepsake`. MongoDB then gets a small cache, but both together are tight on 1 GB.
 
 The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with the cause and the fix for each one.
 
