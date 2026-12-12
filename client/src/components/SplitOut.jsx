@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { splitOut } from '../api/api.js';
 import { useAction } from '../hooks/useAction.js';
-import { useName } from '../hooks/useName.js';
 import { ErrorBanner } from './StateViews.jsx';
 
 function Confirm({ action, onCancel }) {
@@ -32,11 +31,9 @@ function Confirm({ action, onCancel }) {
 
 export default function SplitOut({ incidentId, occurrenceId }) {
   const navigate = useNavigate();
-  const [name] = useName();
   const [isAsking, setAsking] = useState(false);
   const action = useAction(async () => {
-    const by = name.trim() || undefined;
-    const created = await splitOut(incidentId, occurrenceId, { by });
+    const created = await splitOut(incidentId, occurrenceId);
     navigate(`/incidents/${created._id}`);
   });
   if (isAsking) {

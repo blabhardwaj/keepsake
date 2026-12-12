@@ -54,12 +54,12 @@ const facets = {
 
 const toDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-const countDaily = async (days) => {
+const countDaily = async (workspace, days) => {
   const today = Date.parse(toDay(Date.now()));
   const start = today - (days - 1) * DAY;
   const format = { date: '$occurredAt', format: '%Y-%m-%d' };
   const rows = await Occurrence.aggregate([
-    { $match: { occurredAt: { $gte: new Date(start) } } },
+    { $match: { workspace, occurredAt: { $gte: new Date(start) } } },
     { $group: { _id: { $dateToString: format }, count: { $sum: 1 } } },
   ]);
   const counts = new Map(rows.map(({ _id, count }) => [_id, count]));
@@ -69,10 +69,14 @@ const countDaily = async (days) => {
   });
 };
 
-export const getStats = async (days) => {
+export const getStats = async (workspace, days) => {
   const [[result], daily] = await Promise.all([
-    Incident.aggregate([{ $project: fields }, { $facet: facets }]),
-    countDaily(days),
+    Incident.aggregate([
+      { $match: { workspace } },
+      { $project: fields },
+      { $facet: facets },
+    ]),
+    countDaily(workspace, days),
   ]);
   const { totals, ...lists } = result;
   const { _id, ...counts } = totals[0] ?? {

@@ -14,8 +14,8 @@ useDb();
 afterEach(() => create.mockReset());
 
 const detail = (id) => api.get(`${incidentsUrl}/${id}`).expect(200);
-const split = (id, occurrence, body = { by: 'Alex' }) =>
-  api.post(`${incidentsUrl}/${id}/occurrences/${occurrence}/split`).send(body);
+const split = (id, occurrence) =>
+  api.post(`${incidentsUrl}/${id}/occurrences/${occurrence}/split`).send({});
 
 it('moves a linked fingerprint and matches the new incident on analysis', async () => {
   const parent = await saveIncident();
@@ -50,7 +50,7 @@ it('moves a linked fingerprint and matches the new incident on analysis', async 
     fingerprints: parent.fingerprints,
   });
   expect(old.occurrences).toMatchObject([{ rawLog: report.rawLog }]);
-  expect(old.events.at(-1)).toMatchObject({ type: 'split', by: 'Alex' });
+  expect(old.events.at(-1)).toMatchObject({ type: 'split', by: 'Sam' });
   expect(current.occurrences).toMatchObject([
     { _id: moved._id, fingerprint: moved.fingerprint, rawLog: linked.rawLog },
   ]);
@@ -59,14 +59,9 @@ it('moves a linked fingerprint and matches the new incident on analysis', async 
 it('assigns a new hash to the split and keeps repeat reports on the parent', async () => {
   const parent = await saveIncident();
   const [shared] = parent.fingerprints;
-  await api
-    .post(incidentsUrl)
-    .send({ ...report, reportedBy: 'Alex' })
-    .expect(200);
+  await api.post(incidentsUrl).send(report).expect(200);
   const { body: before } = await detail(parent._id);
-  const moved = before.occurrences.find(
-    ({ reportedBy }) => reportedBy === 'Alex',
-  );
+  const [moved] = before.occurrences;
   expect(moved.fingerprint).toBe(shared);
 
   replyJson(analysis);
@@ -118,14 +113,3 @@ it.each(['incident', 'occurrence'])(
     expect(create).not.toHaveBeenCalled();
   },
 );
-
-it('returns 400 for an empty by field', async () => {
-  const parent = await saveIncident();
-  await api.post(incidentsUrl).send(report).expect(200);
-  const { body } = await detail(parent._id);
-  const res = await split(parent._id, body.occurrences[0]._id, { by: '' });
-
-  expect(res.status).toBe(400);
-  expect(res.body.error.code).toBe('VALIDATION_ERROR');
-  expect(create).not.toHaveBeenCalled();
-});

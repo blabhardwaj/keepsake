@@ -6,46 +6,59 @@ import { linkReport, saveReport } from '../services/report.js';
 import { splitOccurrence } from '../services/split.js';
 import { readLog } from '../utils/fingerprint.js';
 
-export const analyzeLog = async ({ valid: { body } }, res) => {
-  const { log, hash } = readLog(body.rawLog);
-  const analysis = await analyze({ ...body, log });
-  const matches = await findMatches(hash, analysis.keywords, log);
-  res.json({ fingerprint: hash, analysis, matches });
+const space = (user) => user.workspace._id;
+
+export const analyzeLog = async ({ user, valid: { body } }, res) => {
+  const read = readLog(body.rawLog);
+  const analysis = await analyze({ ...body, log: read.log });
+  const matches = await findMatches(space(user), read, analysis);
+  res.json({ fingerprint: read.hash, analysis, matches });
 };
 
-export const save = async ({ valid: { body } }, res) => {
-  const { incident, created } = await saveReport(body);
+export const save = async ({ user, valid: { body } }, res) => {
+  const report = { ...body, reportedBy: user.name };
+  const { incident, created } = await saveReport(space(user), report);
   res.status(created ? 201 : 200).json(incident);
 };
 
-export const link = async ({ valid: { params, body } }, res) =>
-  res.status(201).json(await linkReport(params.id, body));
+export const link = async ({ user, valid: { params, body } }, res) => {
+  const report = { ...body, reportedBy: user.name };
+  res.status(201).json(await linkReport(space(user), params.id, report));
+};
 
-export const split = async ({ valid: { params, body } }, res) =>
-  res.status(201).json(await splitOccurrence(params, body));
+export const split = async ({ user, valid: { params } }, res) =>
+  res
+    .status(201)
+    .json(await splitOccurrence(space(user), params, { by: user.name }));
 
-export const list = async ({ valid: { query } }, res) =>
-  res.json(await incidents.listIncidents(query));
+export const list = async ({ user, valid: { query } }, res) =>
+  res.json(await incidents.listIncidents(space(user), query));
 
-export const get = async ({ valid: { params } }, res) =>
-  res.json(await incidents.getIncident(params.id));
+export const get = async ({ user, valid: { params } }, res) =>
+  res.json(await incidents.getIncident(space(user), params.id));
 
-export const edit = async ({ valid: { params, body } }, res) =>
-  res.json(await incidents.editIncident(params.id, body));
+export const edit = async ({ user, valid: { params, body } }, res) =>
+  res.json(await incidents.editIncident(space(user), params.id, body));
 
-export const resolve = async ({ valid: { params, body } }, res) =>
-  res.json(await incidents.resolveIncident(params.id, body));
+export const resolve = async ({ user, valid: { params, body } }, res) => {
+  const fix = { ...body, resolvedBy: user.name };
+  res.json(await incidents.resolveIncident(space(user), params.id, fix));
+};
 
-export const reopen = async ({ valid: { params, body } }, res) =>
-  res.json(await incidents.reopenIncident(params.id, body));
+export const reopen = async ({ user, valid: { params, body } }, res) => {
+  const change = { ...body, by: user.name };
+  res.json(await incidents.reopenIncident(space(user), params.id, change));
+};
 
-export const draftReport = async ({ valid: { params } }, res) =>
-  res.json(await draft(params.id));
+export const draftReport = async ({ user, valid: { params } }, res) =>
+  res.json(await draft(space(user), params.id));
 
-export const saveDraft = async ({ valid: { params, body } }, res) =>
-  res.json(await savePostmortem(params.id, body));
+export const saveDraft = async ({ user, valid: { params, body } }, res) => {
+  const post = { ...body, by: user.name };
+  res.json(await savePostmortem(space(user), params.id, post));
+};
 
-export const remove = async ({ valid: { params } }, res) => {
-  await incidents.removeIncident(params.id);
+export const remove = async ({ user, valid: { params } }, res) => {
+  await incidents.removeIncident(space(user), params.id);
   res.status(204).end();
 };

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_LOG } from '../utils/fingerprint.js';
+import { objectId } from './account.js';
 import { SEVERITIES, text } from './fields.js';
 
 const severity = z.enum(SEVERITIES);
@@ -16,22 +17,16 @@ const logFields = {
   source: text(60).default('manual'),
 };
 
-const report = { ...logFields, reportedBy: text(80) };
-
-const objectId = z.string().regex(/^[0-9a-f]{24}$/i);
-
 export const idParam = z.object({ id: objectId });
 
 export const splitParam = z.object({ id: objectId, occurrence: objectId });
 
-export const splitBody = z.object({ by: text(80).optional() });
-
 export const analyzeBody = z.object(logFields);
 
-export const linkBody = z.object(report);
+export const linkBody = z.object(logFields);
 
 export const saveBody = z.object({
-  ...report,
+  ...logFields,
   analysis: z.object({
     title: text(120),
     service,
@@ -70,21 +65,16 @@ export const editBody = z
 export const resolveBody = z.object({
   rootCause: text(2000),
   fixSteps: z.array(text(500)).min(1, 'Add at least one fix step').max(20),
-  resolvedBy: text(80),
 });
 
 export const reopenBody = z.object({
-  by: text(80).optional(),
   note: text(500).optional(),
 });
 
 export const postmortemBody = z.object({
   content: text(8000),
   generatedAt: z.iso.datetime().optional(),
-  by: text(80).optional(),
 });
-
-export const loginBody = z.object({ password: z.string().min(1).max(200) });
 
 export const statsQuery = z.object({
   days: z.coerce.number().int().min(1).max(90).default(14),

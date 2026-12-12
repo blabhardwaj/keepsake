@@ -86,7 +86,7 @@ it('selects the error line and normalizes only the first three frames', () => {
 it('returns the deterministic SHA-256 of an empty signature', () => {
   const empty = fingerprint('');
 
-  expect(empty).toEqual({
+  expect(empty).toMatchObject({
     hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     signature: '',
   });

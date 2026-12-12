@@ -52,6 +52,7 @@ const postmortem = new Schema(
 
 const schema = new Schema(
   {
+    workspace: { type: Schema.Types.ObjectId, ref: 'Workspace' },
     title: { type: String, required: true, maxlength: 120 },
     service: { type: String, required: true, lowercase: true },
     errorType: String,
@@ -62,6 +63,8 @@ const schema = new Schema(
     },
     status: { type: String, enum: ['open', 'resolved'], default: 'open' },
     fingerprints: [String],
+    deepPrints: { type: [String], default: undefined },
+    embedding: { type: [Number], default: undefined, select: false },
     signature: String,
     sampleLog: { type: String, maxlength: 20000 },
     analysis,
@@ -75,10 +78,16 @@ const schema = new Schema(
   { timestamps: true },
 );
 
-schema.index({ fingerprints: 1 }, { unique: true });
-schema.index({ status: 1, service: 1, lastSeenAt: -1 });
+schema.index({ workspace: 1, fingerprints: 1 }, { unique: true });
+schema.index({ workspace: 1, deepPrints: 1 });
+schema.index({ workspace: 1, status: 1, service: 1, lastSeenAt: -1 });
 schema.index(
-  { title: 'text', signature: 'text', 'analysis.keywords': 'text' },
+  {
+    workspace: 1,
+    title: 'text',
+    signature: 'text',
+    'analysis.keywords': 'text',
+  },
   {
     weights: { title: 3, 'analysis.keywords': 2, signature: 1 },
     name: 'search',

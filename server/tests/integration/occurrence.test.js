@@ -14,7 +14,6 @@ useDb();
 const linkedReport = {
   ...report,
   rawLog: 'TimeoutError: worker queue stalled',
-  reportedBy: 'Alex',
 };
 
 const link = (id, body = linkedReport) =>
@@ -27,8 +26,10 @@ it('links an occurrence, associates its fingerprint, and records the event', asy
 
   expect(res.status).toBe(201);
   expect(res.body).toMatchObject({ _id: saved._id, occurrenceCount: 2 });
-  expect(res.body.events.at(-1)).toMatchObject({ type: 'linked', by: 'Alex' });
-  const entry = await Occurrence.findOne({ reportedBy: 'Alex' }).lean();
+  expect(res.body.events.at(-1)).toMatchObject({ type: 'linked', by: 'Sam' });
+  const entry = await Occurrence.findOne({
+    rawLog: linkedReport.rawLog,
+  }).lean();
   expect(entry.incident.toString()).toBe(saved._id);
   expect(entry.rawLog).toBe(linkedReport.rawLog);
   expect(res.body.fingerprints).toEqual([
@@ -50,7 +51,7 @@ it('rejects conflicting fingerprints and removes the attempted occurrence', asyn
   expect(res.body.error.code).toBe('DUPLICATE_FINGERPRINT');
   expect(await Occurrence.countDocuments({ incident: saved._id })).toBe(1);
   expect(await Occurrence.countDocuments({ incident: other._id })).toBe(1);
-  expect(await Occurrence.countDocuments({ reportedBy: 'Alex' })).toBe(0);
+  expect(await Occurrence.countDocuments()).toBe(2);
 });
 
 it.each(['invalid', unknownId])(

@@ -4,8 +4,8 @@ import { AppError, missing } from '../utils/AppError.js';
 import { draftPostmortem } from './groq.js';
 import { changeWhen } from './incident.js';
 
-export const draft = async (id) => {
-  const incident = await Incident.findById(id).lean();
+export const draft = async (workspace, id) => {
+  const incident = await Incident.findOne({ _id: id, workspace }).lean();
   if (!incident) throw missing();
   if (incident.status !== 'resolved') {
     throw new AppError(
@@ -30,9 +30,9 @@ export const draft = async (id) => {
   return { markdown, generatedAt: new Date() };
 };
 
-export const savePostmortem = (id, { content, generatedAt, by }) => {
+export const savePostmortem = (workspace, id, { content, generatedAt, by }) => {
   const at = new Date();
-  return changeWhen(id, 'resolved', {
+  return changeWhen(workspace, id, 'resolved', {
     $set: {
       'postmortem.content': content,
       'postmortem.editedAt': at,

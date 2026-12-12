@@ -27,10 +27,11 @@ export const toView = ({ sampleLog, ...incident }) => ({
 });
 
 const toFilter = (
-  { status, service, severity, recurred },
+  { workspace, status, service, severity, recurred },
   words,
   literals,
 ) => ({
+  workspace,
   ...(status && { status }),
   ...(service && { service }),
   ...(severity && { severity }),
@@ -39,7 +40,7 @@ const toFilter = (
   ...(literals.length && { $and: literals.map(literalFilter) }),
 });
 
-export const listIncidents = async ({ page, limit, ...query }) => {
+export const listIncidents = async (workspace, { page, limit, ...query }) => {
   const q = query.q ?? '';
   const words = toWords(q).join(' ');
   const literals = [...new Set(q.toLowerCase().split(/\s+/u))].filter(
@@ -49,7 +50,7 @@ export const listIncidents = async ({ page, limit, ...query }) => {
     return { items: [], total: 0, page, pages: 1 };
   }
 
-  const filter = toFilter(query, words, literals);
+  const filter = toFilter({ ...query, workspace }, words, literals);
   const sort = filter.$text
     ? { score: { $meta: 'textScore' }, _id: 1 }
     : { lastSeenAt: -1, _id: 1 };
@@ -70,18 +71,18 @@ export const listIncidents = async ({ page, limit, ...query }) => {
   };
 };
 
-export const getIncident = async (id) => {
+export const getIncident = async (workspace, id) => {
   const [incident, occurrences] = await Promise.all([
-    Incident.findById(id).lean(),
+    Incident.findOne({ _id: id, workspace }).lean(),
     Occurrence.find({ incident: id }).sort({ occurredAt: -1 }).limit(20).lean(),
   ]);
   if (!incident) throw missing();
   return { ...toView(incident), sampleLog: incident.sampleLog, occurrences };
 };
 
-export const changeWhen = async (id, status, update) => {
+export const changeWhen = async (workspace, id, status, update) => {
   const incident = await Incident.findOneAndUpdate(
-    { _id: id, status },
+    { _id: id, workspace, status },
     update,
     {
       returnDocument: 'after',
@@ -89,7 +90,7 @@ export const changeWhen = async (id, status, update) => {
     },
   ).lean();
   if (incident) return toView(incident);
-  if (!(await Incident.exists({ _id: id }))) throw missing();
+  if (!(await Incident.exists({ _id: id, workspace }))) throw missing();
   throw new AppError(
     409,
     'STATE_CONFLICT',
@@ -97,8 +98,9 @@ export const changeWhen = async (id, status, update) => {
   );
 };
 
-export const editIncident = async (id, fields) => {
-  const incident = await Incident.findByIdAndUpdate(id, fields, {
+export const editIncident = async (workspace, id, fields) => {
+  const filter = { _id: id, workspace };
+  const incident = await Incident.findOneAndUpdate(filter, fields, {
     returnDocument: 'after',
     runValidators: true,
   }).lean();
@@ -106,8 +108,8 @@ export const editIncident = async (id, fields) => {
   return toView(incident);
 };
 
-export const resolveIncident = (id, { at = new Date(), ...fix }) =>
-  changeWhen(id, 'open', {
+export const resolveIncident = (workspace, id, { at = new Date(), ...fix }) =>
+  changeWhen(workspace, id, 'open', {
     $set: { status: 'resolved' },
     $push: {
       resolutions: { ...fix, resolvedAt: at },
@@ -115,14 +117,14 @@ export const resolveIncident = (id, { at = new Date(), ...fix }) =>
     },
   });
 
-export const reopenIncident = (id, { at = new Date(), by, note }) =>
-  changeWhen(id, 'resolved', {
+export const reopenIncident = (workspace, id, { at = new Date(), by, note }) =>
+  changeWhen(workspace, id, 'resolved', {
     $set: { status: 'open' },
     $push: { events: { type: 'reopened', at, by, note } },
   });
 
-export const removeIncident = async (id) => {
-  if (!(await Incident.exists({ _id: id }))) throw missing();
+export const removeIncident = async (workspace, id) => {
+  if (!(await Incident.exists({ _id: id, workspace }))) throw missing();
   await Occurrence.deleteMany({ incident: id });
   await Incident.deleteOne({ _id: id });
 };

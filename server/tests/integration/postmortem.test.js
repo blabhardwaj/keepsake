@@ -38,7 +38,7 @@ it('drafts Markdown without persisting it and saves the edited content', async (
   expect(before.body.postmortem).toBeUndefined();
   expect(before.body.events.at(-1).type).toBe('resolved');
 
-  const edit = { content, generatedAt, by: 'Alex' };
+  const edit = { content, generatedAt };
   const saved = await api.put(url(id)).send(edit);
 
   expect(saved.status).toBe(200);
@@ -49,7 +49,7 @@ it('drafts Markdown without persisting it and saves the edited content', async (
   );
   expect(events.at(-1)).toMatchObject({
     type: 'postmortem_saved',
-    by: 'Alex',
+    by: 'Sam',
     at: postmortem.editedAt,
   });
   const stored = await api.get(`${incidentsUrl}/${id}`);
@@ -107,7 +107,6 @@ it.each([
   { content: ' ' },
   { content: 'x'.repeat(8001) },
   { content, generatedAt: 'yesterday' },
-  { content, by: '' },
 ])('rejects invalid postmortem input %#', async (body) => {
   const id = await saveResolved();
 

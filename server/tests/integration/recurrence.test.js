@@ -24,7 +24,6 @@ const reopen = (id, body = {}) =>
 const secondFix = {
   rootCause: 'Cache health check did not restart the process',
   fixSteps: ['Repair the cache health check'],
-  resolvedBy: 'Alex',
 };
 
 it('finds a recurrence after the first fix and preserves both fixes', async () => {
@@ -56,13 +55,13 @@ it('finds a recurrence after the first fix and preserves both fixes', async () =
     resolution: firstFix,
   });
 
-  const note = { by: 'Alex', note: 'The same error returned' };
+  const note = { note: 'The same error returned' };
   const opened = await reopen(_id, note);
   expect(opened.status).toBe(200);
   expect(opened.body).toMatchObject({ status: 'open', recurred: true });
   expect(opened.body.resolutions).toEqual(fixed.body.resolutions);
   const reopenEvent = opened.body.events.at(-1);
-  expect(reopenEvent).toMatchObject({ type: 'reopened', ...note });
+  expect(reopenEvent).toMatchObject({ type: 'reopened', by: 'Sam', ...note });
 
   vi.setSystemTime(now + 2000);
   const fixedAgain = await resolveIncident(_id, secondFix);
@@ -103,7 +102,7 @@ it.each([{}, { ...firstFix, fixSteps: [] }, { ...firstFix, rootCause: ' ' }])(
   },
 );
 
-it.each([{ by: '' }, { note: 'x'.repeat(501) }])(
+it.each([{ note: '' }, { note: 'x'.repeat(501) }])(
   'rejects invalid reopen input %#',
   async (body) => {
     const { _id } = await saveIncident();

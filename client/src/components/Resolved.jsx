@@ -1,14 +1,12 @@
 import { reopen } from '../api/api.js';
 import { useAction } from '../hooks/useAction.js';
-import { useName } from '../hooks/useName.js';
 import { toDay } from '../utils/format.js';
 import Fix from './Fix.jsx';
 import { ErrorBanner } from './StateViews.jsx';
 
 export default function Resolved({ incident, onDone }) {
-  const [name] = useName();
   const { run, busy, error } = useAction(async () => {
-    await reopen(incident._id, { by: name.trim() || undefined });
+    await reopen(incident._id, {});
     onDone();
   });
   const fix = incident.resolutions.at(-1);

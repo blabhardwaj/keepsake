@@ -31,7 +31,7 @@ It's made for small teams of 2 to 20 people who handle production errors from mo
 | Send alerts in by webhook | They land as incidents or occurrences, the same as a pasted error |
 | Split an occurrence out | It becomes its own incident, for when two different errors ended up together |
 
-It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server. It's open by default. One shared password can lock it.
+It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server. Everyone logs in with an email and a password. Each team has its own workspace and only sees its own incidents.
 
 **What it doesn't do yet**
 
@@ -39,11 +39,12 @@ This is a demo for one team, not a secure store for production logs.
 
 | Limit | What I'd do next |
 |---|---|
-| There are no accounts. The optional password is one secret for the whole team | Accounts and team workspaces |
-| Similar matches use keywords, so different wording can be missed. When Groq is down, or its keywords find nothing, the words come from the error line instead | Match by meaning with embeddings |
-| The `sentry` webhook can't send a password header, so it only works while the app is open | Check the request signature it already sends |
-| Secrets are masked with regex, so an unusual one can slip through | A tested secret scanner |
-| The fingerprint reads the error line and three stack frames, so two bugs that share them would merge. You can split one out, but new reports of that error still go to the first incident | Make the number of frames configurable |
+| keepsake doesn't send email. There's no email check at signup, and a forgotten password is reset by the team owner | Email links for verify and reset |
+| One account belongs to one team | Let one account join several teams |
+| Meaning search uses a small local model and compares against the team's 500 most recent incidents. On my own set of 16 reworded errors, keywords found 14 and keywords plus meaning found 15. That set is small, so it shows the idea works, not how well | A bigger labelled set, and a vector index for teams with many incidents |
+| Secrets are masked with regex and a check for long random strings, so an unusual one can still slip through | A tested secret scanner |
+| A split error is told apart by its first 20 stack frames. Two bugs that share all of them still merge | Let people pick the frames that matter |
+| The model needs a download of about 25 MB on first run, and its runtime adds about 290 MB to `node_modules` | Turn it off with `EMBEDDINGS=off` |
 
 ## 3. Technologies used
 
@@ -54,8 +55,9 @@ This is a demo for one team, not a secure store for production logs.
 | Frontend | React 18, Vite, React Router | Each page has its own URL |
 | Styling | Tailwind CSS | No UI library. The two charts are drawn by hand |
 | AI | Groq, through `groq-sdk` | Two jobs only: read an error, draft a postmortem |
+| Meaning search | `@huggingface/transformers` with all-MiniLM-L6-v2 | Runs on the server, so no extra key and nothing leaves the machine |
 | Validation | Zod | Checks request bodies and Groq's replies |
-| Safety basics | helmet, cors, express-rate-limit | Safe headers, one allowed origin, limits on AI calls and password tries |
+| Safety basics | helmet, cors, express-rate-limit | Safe headers, one allowed origin, limits on AI calls and login tries |
 | Tests | Vitest, Supertest, mongodb-memory-server, React Testing Library | Real HTTP calls against a throwaway MongoDB, with Groq mocked |
 
 The model name lives in `.env`, because Groq's list changes often. The default is `openai/gpt-oss-120b`. Groq limits tokens per minute, so long logs are shortened before they're sent. If the limit is hit, keepsake carries on without the AI part.
@@ -67,17 +69,20 @@ The model name lives in `.env`, because Groq's list changes often. The default i
 ```
 pasted log ──► redact secrets ──► normalize ──► fingerprint ──► exact match
                      │
-                     └──► Groq ──► keywords ──► text search ──► similar matches
-                                  (or words from the error line)
+                     └──► Groq ──► keywords ──► text search ──┬─► similar matches
+                                  (or words from the error line)      │
+                                  local model ──► meaning search ─────┘
 ```
 
 Some parts worth a look:
 
 - **The fingerprint decides, not the AI** ([fingerprint.js](server/src/utils/fingerprint.js)). It takes the error line and the top three stack frames, swaps ids, dates and addresses for placeholders, and hashes the result. The same error from another pod gives the same hash. Error codes are kept, so `E11000` and `E11001` stay different.
-- **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, cloud and API keys, cookies, webhook URLs, signed links and login details in URLs are masked before anything is sent to Groq or stored.
+- **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, cloud and API keys, cookies, webhook URLs, signed links and login details in URLs are masked before anything is sent to Groq or stored. Long random strings are masked too when they sit next to words like key, token or secret.
 - **Groq is allowed to fail** ([groq.js](server/src/services/groq.js)). Its reply has to pass a Zod schema. A bad reply gets one retry. After that, or on a timeout, the title and keywords come from the error line and you fill in the rest.
 - **Two people can report the same new error at once** ([report.js](server/src/services/report.js)). A unique index lets only one incident through. The other report becomes an occurrence of it.
-- **Webhooks use the same save path** ([hook.js](server/src/services/hook.js)). An alert becomes the same report as a pasted error. Groq is only called for an error keepsake hasn't seen.
+- **Webhooks use the same save path** ([hook.js](server/src/services/hook.js)). An alert becomes the same report as a pasted error. Groq is only called for an error keepsake hasn't seen. Each team has its own webhook token. A sender that signs its requests instead is checked against that signature.
+- **Every query is scoped to a team** ([incident.js](server/src/services/incident.js)). The workspace id comes from the login token, never from the request. The same error in two teams makes two incidents.
+- **Splitting teaches the matcher** ([split.js](server/src/services/split.js)). If the split error shares the first three frames with the old incident, keepsake remembers its deeper stack, so the next report of it goes to the new incident.
 - **"Recurred" is worked out, not stored** ([recurred.js](server/src/services/recurred.js)). If the error was last seen after the latest fix, that fix didn't hold.
 
 Nothing is saved while you analyze. You pick a path, and the server works out the fingerprint again when you save. It never trusts one sent by the browser.
@@ -89,7 +94,12 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | Method and path under `/api` | What it does |
 |---|---|
 | `GET /health` | Is the API up, and is the database connected |
-| `POST /login` | Swaps the team password for a token. Only needed when `APP_PASSWORD` is set |
+| `POST /signup` | Makes an account. With an invite code it joins that team, without one it starts a new team |
+| `POST /login` | Swaps an email and password for a token |
+| `GET /me`, `PUT /me/password` | Who you are, and change your password |
+| `GET /team` | Your team and its members |
+| `POST /team/members/:id/reset`, `DELETE /team/members/:id` | Owner only. Give a member a one-time password, or remove them |
+| `POST /team/invite`, `POST /team/hook-token`, `PUT /team/sentry` | Owner only. New invite code, new webhook token, client secret for signed alerts |
 | `GET /stats` | Dashboard numbers. `days` can be any whole number from 1 to 90. The default is 14 |
 | `POST /incidents/analyze` | Analysis and matches. Saves nothing |
 | `POST /incidents` | Saves a new incident, or an occurrence if the fingerprint is known |
@@ -103,9 +113,10 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | `POST /incidents/:id/postmortem` | Draft a postmortem. Saves nothing |
 | `PUT /incidents/:id/postmortem` | Save the postmortem |
 | `POST /incidents/:id/occurrences/:occurrence/split` | Move one occurrence into a new incident |
-| `POST /hooks/:kind` | Takes an alert. `kind` is `generic`, `alertmanager` or `sentry` |
+| `POST /hooks/:kind` | Takes an alert with the team's webhook token. `kind` is `generic`, `alertmanager` or `sentry` |
+| `POST /hooks/sentry/:workspace` | Takes a `sentry` alert signed with the team's client secret |
 
-When `APP_PASSWORD` is set, every call except `/health` and `/login` needs `Authorization: Bearer <token>`. A webhook can send the password itself instead of a token.
+Every call except `/health`, `/signup`, `/login` and the webhooks needs `Authorization: Bearer <token>`. A token lasts 7 days and stops working when the password changes.
 
 ## 5. Setup
 
@@ -128,7 +139,9 @@ Then fill in `server/.env`:
 | `CLIENT_ORIGIN` | The one origin allowed to call the API |
 | `PORT` | The API's port |
 | `AI_RATE_LIMIT` | How many AI requests one person can make in a minute |
-| `APP_PASSWORD` | Optional. Leave it empty and the app is open. Set one of 8 or more characters and everyone needs it to get in |
+| `SESSION_SECRET` | Signs login tokens. Use 32 or more random characters. If it's empty, everyone is logged out when the server restarts |
+| `FINGERPRINT_FRAMES` | How many stack frames the fingerprint reads, from 1 to 10. The default is 3. Changing it changes every new hash |
+| `EMBEDDINGS` | `on` or `off` for meaning search |
 
 ## 6. Run it
 
@@ -137,7 +150,7 @@ npm run seed   # optional: adds five sample incidents
 npm run dev
 ```
 
-Open http://localhost:5173. To try it, paste [samples/mongodb-refused.txt](samples/mongodb-refused.txt) with a different IP address or request id. It should still find the same incident.
+Open http://localhost:5173 and create an account. The first team made takes any incidents already in the database, including the seeded ones. To try it, paste [samples/mongodb-refused.txt](samples/mongodb-refused.txt) with a different IP address or request id. It should still find the same incident.
 
 | Command | What it does |
 |---|---|
@@ -147,11 +160,12 @@ Open http://localhost:5173. To try it, paste [samples/mongodb-refused.txt](sampl
 | `npm run lint` | ESLint and Prettier |
 | `npm run build` | Builds the client |
 
-To send errors in without pasting, point a webhook at `/api/hooks/generic`, `/api/hooks/alertmanager` or `/api/hooks/sentry`. A known error only adds an occurrence and doesn't call Groq. Resolved alerts are skipped.
+To send errors in without pasting, make a webhook token on the Team page and point a webhook at `/api/hooks/generic`, `/api/hooks/alertmanager` or `/api/hooks/sentry`. For a sender that signs its requests, use the signed URL on the Team page and save its client secret there. A known error only adds an occurrence and doesn't call Groq. Resolved alerts are skipped.
 
 ```bash
 curl -X POST http://localhost:5000/api/hooks/generic \
   -H "Content-Type: application/json" \
+  -H "X-Keepsake-Token: YOUR_WEBHOOK_TOKEN" \
   -d '{"log": "Error: payment gateway timed out after 30s", "environment": "staging"}'
 ```
 
@@ -258,7 +272,7 @@ Proof: [64aa61e](https://github.com/blabhardwaj/keepsake/commit/64aa61e57eb82a42
 
 I asked CodeZero to look for bugs in four places: duplicate reports, search with odd characters, very long logs, and going back after saving. For each one I wanted the steps to reproduce it, what should happen, and the file it thought caused it. It reproduced five bugs through the API with a throwaway MongoDB and mock Groq, and through React Router tests.
 
-Two were about very long logs. A line over 1,000 characters can merge two different errors into one incident, and redaction can push the error line past the 20,000 character limit. I logged them in the [bug log](docs/BUGLOG.md) and left them open for now.
+Two were about very long logs. A line over 1,000 characters can merge two different errors into one incident, and redaction can push the error line past the 20,000 character limit. I logged them in the [bug log](docs/BUGLOG.md) and fixed them later. The hash now uses the whole line, and the cut keeps the end of the log.
 
 I had CodeZero fix the other three, with a test for each that failed before the fix:
 

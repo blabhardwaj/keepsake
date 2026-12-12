@@ -6,7 +6,6 @@ import ReportForm from '../components/ReportForm.jsx';
 import Results, { Note } from '../components/Results.jsx';
 import { ErrorBanner, LoadingView } from '../components/StateViews.jsx';
 import { useAction } from '../hooks/useAction.js';
-import { useName } from '../hooks/useName.js';
 
 const START = { rawLog: '', source: 'app log', environment: 'production' };
 
@@ -21,13 +20,11 @@ const useReport = () => {
     };
   }, []);
 
-  const [name, setName] = useName();
   const [fields, setFields] = useState(START);
   const [result, setResult] = useState(null);
-  const form = { ...fields, reportedBy: name };
+  const form = fields;
 
   const setField = (key, value) => {
-    if (key === 'reportedBy') return setName(value);
     if (key === 'rawLog') setResult(null);
     setFields({ ...fields, [key]: value });
   };

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-const KEY = 'keepsake-name';
+let current = null;
 const listeners = new Set();
 
 const subscribe = (listener) => {
@@ -8,11 +8,9 @@ const subscribe = (listener) => {
   return () => listeners.delete(listener);
 };
 
-const read = () => localStorage.getItem(KEY) ?? '';
-
-const write = (name) => {
-  localStorage.setItem(KEY, name);
+export const setAccount = (user) => {
+  current = user;
   listeners.forEach((listener) => listener());
 };
 
-export const useName = () => [useSyncExternalStore(subscribe, read), write];
+export const useAccount = () => useSyncExternalStore(subscribe, () => current);

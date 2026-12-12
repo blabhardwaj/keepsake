@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { analyze } from '../services/groq.js';
 import { listIncidents, resolveIncident } from '../services/incident.js';
 import { saveReport } from '../services/report.js';
+import { firstSpace } from '../services/team.js';
 import { readLog } from './fingerprint.js';
 
 const HOUR = 3_600_000;
@@ -22,20 +23,21 @@ const addIncident = async ({ file, fields, seen, fix, ...report }) => {
   const isBefore = (hours) => !fix || hours > fix.hours;
   let incident;
   for (const hours of seen.filter(isBefore)) {
-    ({ incident } = await saveReport({ ...body, at: ago(hours) }));
+    ({ incident } = await saveReport(space, { ...body, at: ago(hours) }));
   }
   if (fix) {
     const { hours, ...details } = fix;
-    await resolveIncident(incident._id, { ...details, at: ago(hours) });
+    await resolveIncident(space, incident._id, { ...details, at: ago(hours) });
   }
   for (const hours of seen.filter((value) => !isBefore(value))) {
-    await saveReport({ ...body, at: ago(hours) });
+    await saveReport(space, { ...body, at: ago(hours) });
   }
   console.log(`${fields.title}: ${seen.length} times (${found.aiStatus})`);
 };
 
 await connectDb(env.MONGODB_URI);
-const { total } = await listIncidents({ page: 1, limit: 1 });
+const space = (await firstSpace())?._id ?? null;
+const { total } = await listIncidents(space, { page: 1, limit: 1 });
 if (total) {
   console.log(
     `The database already has ${total} incidents. Nothing was added.`,

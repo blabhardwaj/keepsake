@@ -12,11 +12,13 @@ const schema = z.object({
   CLIENT_ORIGIN: z.url(),
   PORT: z.coerce.number().int().positive().default(5000),
   AI_RATE_LIMIT: z.coerce.number().int().positive().default(20),
-  APP_PASSWORD: z
+  SESSION_SECRET: z
     .string()
     .optional()
     .transform((value) => value || undefined)
-    .pipe(z.string().min(8).optional()),
+    .pipe(z.string().min(32).optional()),
+  FINGERPRINT_FRAMES: z.coerce.number().int().min(1).max(10).default(3),
+  EMBEDDINGS: z.enum(['on', 'off']).default('on'),
 });
 
 const result = schema.safeParse(process.env);

@@ -70,6 +70,24 @@ export function ExactCard({ match, onLog, busy }) {
   );
 }
 
+function Reasons({ terms, sense }) {
+  return (
+    <p className="text-soft flex flex-wrap items-center gap-1.5 text-xs">
+      {terms.length > 0 && 'Matched on'}
+      {terms.map((term) => (
+        <span key={term} className="pill bg-sky-100 font-mono text-sky-800">
+          {term}
+        </span>
+      ))}
+      {sense != null && (
+        <span className="pill bg-violet-100 text-violet-800">
+          {`Close in meaning (${Math.round(sense * 100)}%)`}
+        </span>
+      )}
+    </p>
+  );
+}
+
 function SimilarItem({ match, onLink, busy }) {
   const { _id, title, service, matchedTerms, lastFix } = match;
   return (
@@ -82,14 +100,7 @@ function SimilarItem({ match, onLink, busy }) {
         >
           {title}
         </Link>
-        <p className="text-soft flex flex-wrap items-center gap-1.5 text-xs">
-          Matched on
-          {matchedTerms.map((term) => (
-            <span key={term} className="pill bg-sky-100 font-mono text-sky-800">
-              {term}
-            </span>
-          ))}
-        </p>
+        <Reasons terms={matchedTerms} sense={match.sense} />
         <p className="text-[0.8125rem] wrap-anywhere text-zinc-800">
           {lastFix
             ? `Last fix${match.recurred ? " (didn't hold)" : ''}: ${lastFix.fixSteps.join(', ')}`

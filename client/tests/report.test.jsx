@@ -45,9 +45,6 @@ async function openReport() {
   fireEvent.change(screen.getByLabelText('Error, alert or stack trace'), {
     target: { value: log },
   });
-  fireEvent.change(screen.getByLabelText('Reported by'), {
-    target: { value: 'Sam' },
-  });
   fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
   const save = await screen.findByRole('button', {
     name: 'Save as new incident',

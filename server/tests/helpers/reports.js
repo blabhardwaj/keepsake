@@ -1,8 +1,18 @@
 import request from 'supertest';
 import { expect } from 'vitest';
 import { app } from '../../src/app.js';
+import { testToken } from '../setup.js';
 
-export const api = request(app);
+const authed = (method) => (url) =>
+  request(app)[method](url).set('Authorization', `Bearer ${testToken}`);
+
+export const api = {
+  get: authed('get'),
+  post: authed('post'),
+  put: authed('put'),
+  patch: authed('patch'),
+  delete: authed('delete'),
+};
 export const incidentsUrl = '/api/incidents';
 export const unknownId = '000000000000000000000000';
 

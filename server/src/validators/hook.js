@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { objectId } from './account.js';
 import { text } from './fields.js';
 
 const ENVS = ['production', 'staging', 'development'];
@@ -7,6 +8,8 @@ const words = z.record(z.string(), z.string()).default({});
 export const hookParam = z.object({
   kind: z.enum(['generic', 'alertmanager', 'sentry']),
 });
+
+export const signedParam = z.object({ workspace: objectId });
 
 export const genericHook = z.object({
   log: z.string().trim().min(20, 'Send at least 20 characters'),

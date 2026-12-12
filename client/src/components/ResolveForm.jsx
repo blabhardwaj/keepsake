@@ -1,7 +1,6 @@
 import { resolve } from '../api/api.js';
 import { useAction } from '../hooks/useAction.js';
 import { useForm } from '../hooks/useForm.js';
-import { useName } from '../hooks/useName.js';
 import { toDay } from '../utils/format.js';
 import { Field } from './Fields.jsx';
 import Form from './Form.jsx';
@@ -18,20 +17,14 @@ const toIntro = (fix) =>
 const NEEDED = {
   rootCause: 'Say what caused it.',
   fixSteps: 'Add at least one fix step.',
-  resolvedBy: 'Enter your name.',
 };
 
 export default function ResolveForm({ incident, onDone }) {
-  const [name, setName] = useName();
-  const form = useForm(
-    { rootCause: '', fixSteps: [''], resolvedBy: name },
-    NEEDED,
-  );
+  const form = useForm({ rootCause: '', fixSteps: [''] }, NEEDED);
   const { values, set, check, bind, guard } = form;
   const action = useAction(async () => {
     const fixSteps = values.fixSteps.filter((step) => step.trim());
     await resolve(incident._id, { ...values, fixSteps });
-    setName(values.resolvedBy);
     onDone();
   });
   return (
@@ -54,7 +47,6 @@ export default function ResolveForm({ incident, onDone }) {
         setSteps={set('fixSteps')}
         error={check('fixSteps')}
       />
-      <Field label="Resolved by" maxLength={80} {...bind('resolvedBy')} />
     </Form>
   );
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { draftReport, saveReport } from '../api/api.js';
 import { useAction } from '../hooks/useAction.js';
-import { useName } from '../hooks/useName.js';
 import Icon from './Icon.jsx';
 import Preview from './Preview.jsx';
 import { ErrorBanner } from './StateViews.jsx';
@@ -14,7 +13,6 @@ const FACTS =
 const LOCKED = 'This incident is open. Resolve it to write the postmortem.';
 
 const useEditor = ({ _id, postmortem }) => {
-  const [name] = useName();
   const [saved, setSaved] = useState(postmortem?.content ?? '');
   const [content, setContent] = useState(saved);
   const [generatedAt, setTime] = useState(undefined);
@@ -25,11 +23,7 @@ const useEditor = ({ _id, postmortem }) => {
     setTime(draft.generatedAt);
   });
   const saving = useAction(async () => {
-    await saveReport(_id, {
-      content,
-      generatedAt,
-      by: name.trim() || undefined,
-    });
+    await saveReport(_id, { content, generatedAt });
     setSaved(content);
   });
   return { content, setContent, saved, drafting, saving };

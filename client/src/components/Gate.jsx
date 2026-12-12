@@ -1,53 +1,58 @@
-import { useEffect, useState } from 'react';
-import { LOCKED, logIn } from '../api/api.js';
-import { useAction } from '../hooks/useAction.js';
+import { useCallback, useEffect, useState } from 'react';
+import { getMe, hasToken, LOCKED, logOut } from '../api/api.js';
+import { setAccount, useAccount } from '../hooks/useAccount.js';
+import AuthForm from './AuthForm.jsx';
 import Logo from './Logo.jsx';
-import { ErrorBanner } from './StateViews.jsx';
+import PasswordForm from './PasswordForm.jsx';
 
-function Lock({ onOpen }) {
-  const [password, setPassword] = useState('');
-  const { run, busy, error } = useAction(async () => {
-    await logIn(password);
-    onOpen();
-  });
-  const submit = (event) => {
-    event.preventDefault();
-    run();
-  };
+const FORCED =
+  'Your password was reset by the team owner. Use the one they gave you, then pick your own.';
+
+function Screen({ children }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
-      <form onSubmit={submit} className="card-body w-full max-w-sm gap-4">
-        <Logo size={40} />
-        <h1 className="text-xl">This keepsake is locked</h1>
-        <label className="flex flex-col gap-1.5">
-          <span className="font-medium">Team password</span>
-          <input
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            autoComplete="current-password"
-            required
-            className="field min-h-10"
-          />
-        </label>
-        <ErrorBanner error={error} />
-        <button type="submit" disabled={busy} className="btn-dark">
-          {busy ? 'Checking…' : 'Unlock'}
-        </button>
-      </form>
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4">
+      <Logo size={40} />
+      <div className="w-full max-w-sm">{children}</div>
     </main>
   );
 }
 
 export default function Gate({ children }) {
-  const [isLocked, setLocked] = useState(false);
+  const user = useAccount();
+  const [isChecking, setChecking] = useState(hasToken());
 
-  useEffect(() => {
-    const lock = () => setLocked(true);
-    window.addEventListener(LOCKED, lock);
-    return () => window.removeEventListener(LOCKED, lock);
+  const load = useCallback(async () => {
+    if (!hasToken()) return setAccount(null);
+    try {
+      setAccount(await getMe());
+    } catch {
+      logOut();
+      setAccount(null);
+    } finally {
+      setChecking(false);
+    }
   }, []);
 
-  if (isLocked) return <Lock onOpen={() => setLocked(false)} />;
+  useEffect(() => {
+    load();
+    window.addEventListener(LOCKED, load);
+    return () => window.removeEventListener(LOCKED, load);
+  }, [load]);
+
+  if (isChecking) return <Screen>Checking your session…</Screen>;
+  if (!user) {
+    return (
+      <Screen>
+        <AuthForm />
+      </Screen>
+    );
+  }
+  if (user.mustChange) {
+    return (
+      <Screen>
+        <PasswordForm title="Choose a new password" intro={FORCED} />
+      </Screen>
+    );
+  }
   return children;
 }

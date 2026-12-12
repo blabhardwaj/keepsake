@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Incident } from '../models/Incident.js';
 import { Occurrence } from '../models/Occurrence.js';
 import { AppError, missing } from '../utils/AppError.js';
-import { readLog } from '../utils/fingerprint.js';
+import { fingerprint, readLog } from '../utils/fingerprint.js';
 import { analyze } from './groq.js';
 import { toView } from './incident.js';
 import { newIncident } from './report.js';
@@ -13,8 +13,11 @@ const LONE =
 const ownHash = (occurrence) =>
   createHash('sha256').update(`split:${occurrence._id}`).digest('hex');
 
+const MAX_SCAN = 1000;
+
 const pickHash = async (parent, occurrence, hash) => {
-  const owner = await Incident.findOne({ fingerprints: hash }).lean();
+  const where = { workspace: parent.workspace, fingerprints: hash };
+  const owner = await Incident.findOne(where).lean();
   const isParent = owner?._id.equals(parent._id);
   const shared =
     isParent &&
@@ -45,9 +48,26 @@ const recount = async (incident) => {
   return counts;
 };
 
-const findPair = async ({ id, occurrence }) => {
+const isDeepShared = async (parent, occurrence, deep) => {
+  const others = await Occurrence.find({
+    incident: parent._id,
+    _id: { $ne: occurrence._id },
+  })
+    .select('rawLog')
+    .limit(MAX_SCAN)
+    .lean();
+  return others.some(({ rawLog }) => fingerprint(rawLog).deep === deep);
+};
+
+const planHashes = async (parent, found, read) => {
+  const { hash, move } = await pickHash(parent, found, read.hash);
+  const shared = move || (await isDeepShared(parent, found, read.deep));
+  return { hash, move, deepPrints: shared ? undefined : [read.deep] };
+};
+
+const findPair = async (workspace, { id, occurrence }) => {
   const [parent, found, count] = await Promise.all([
-    Incident.findById(id).lean(),
+    Incident.findOne({ _id: id, workspace }).lean(),
     Occurrence.findOne({ _id: occurrence, incident: id }).lean(),
     Occurrence.countDocuments({ incident: id }),
   ]);
@@ -57,10 +77,14 @@ const findPair = async ({ id, occurrence }) => {
   return { parent, found };
 };
 
-export const splitOccurrence = async (params, { by, at = new Date() }) => {
-  const { parent, found } = await findPair(params);
+export const splitOccurrence = async (
+  workspace,
+  params,
+  { by, at = new Date() },
+) => {
+  const { parent, found } = await findPair(workspace, params);
   const read = readLog(found.rawLog);
-  const { hash, move } = await pickHash(parent, found, read.hash);
+  const { hash, move, deepPrints } = await planHashes(parent, found, read);
   const analysis = await analyze({ ...found, log: read.log });
   const where = { _id: parent._id };
   if (move) await Incident.updateOne(where, { $pull: { fingerprints: hash } });
@@ -68,8 +92,9 @@ export const splitOccurrence = async (params, { by, at = new Date() }) => {
   let created;
   try {
     created = await newIncident(
+      workspace,
       analysis,
-      { ...read, hash },
+      { ...read, hash, deepPrints },
       found.occurredAt,
       event,
     );
@@ -87,5 +112,6 @@ export const splitOccurrence = async (params, { by, at = new Date() }) => {
     $set: await recount(parent._id),
     $push: { events: { type: 'split', at, by, note } },
   });
-  return toView(created.toObject());
+  const { embedding, ...view } = created.toObject();
+  return toView(view);
 };

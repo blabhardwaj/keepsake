@@ -70,13 +70,12 @@ function Origin({ form, set }) {
 export default function ReportForm({ form, setField, action, hasResult }) {
   const [isChecked, setChecked] = useState(false);
   const logError = checkLog(form.rawLog.trim().length);
-  const nameError = form.reportedBy.trim() ? undefined : 'Enter your name.';
   const show = (error) => (isChecked ? error : undefined);
   const set = (key) => (value) => setField(key, value);
 
   const submit = () => {
     setChecked(true);
-    if (!logError && !nameError) action.run();
+    if (!logError) action.run();
   };
 
   return (
@@ -92,14 +91,6 @@ export default function ReportForm({ form, setField, action, hasResult }) {
         error={show(logError) ?? action.fieldError('rawLog')}
       />
       <Origin form={form} set={set} />
-      <Field
-        label="Reported by"
-        maxLength={80}
-        autoComplete="name"
-        value={form.reportedBy}
-        onChange={(event) => setField('reportedBy', event.target.value)}
-        error={show(nameError)}
-      />
     </Form>
   );
 }

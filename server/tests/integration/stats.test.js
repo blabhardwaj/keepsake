@@ -1,15 +1,15 @@
-import request from 'supertest';
 import { expect, it } from 'vitest';
-import { app } from '../../src/app.js';
 import { Incident } from '../../src/models/Incident.js';
 import { Occurrence } from '../../src/models/Occurrence.js';
-import { useDb } from '../setup.js';
+import { api } from '../helpers/reports.js';
+import { testSpace, useDb } from '../setup.js';
 
 useDb();
 
 it('defaults to 14 days and counts stored incidents and occurrences', async () => {
   const occurredAt = new Date(Date.now() - 86_400_000);
   const incident = await Incident.create({
+    workspace: testSpace,
     title: 'Cache offline',
     service: 'cache',
     fingerprints: ['cache-offline'],
@@ -17,13 +17,14 @@ it('defaults to 14 days and counts stored incidents and occurrences', async () =
     lastSeenAt: occurredAt,
   });
   await Occurrence.create({
+    workspace: testSpace,
     incident: incident.id,
     rawLog: 'Cache connection failed',
     reportedBy: 'Sam',
     occurredAt,
   });
 
-  const res = await request(app).get('/api/stats');
+  const res = await api.get('/api/stats');
 
   expect(res.status).toBe(200);
   expect(res.body).toMatchObject({
@@ -40,7 +41,7 @@ it('defaults to 14 days and counts stored incidents and occurrences', async () =
 });
 
 it.each([1, 14, 30, 90])('accepts a %i-day window', async (days) => {
-  const res = await request(app).get('/api/stats').query({ days });
+  const res = await api.get('/api/stats').query({ days });
 
   expect(res.status).toBe(200);
   expect(res.body.daily).toHaveLength(days);
@@ -48,7 +49,7 @@ it.each([1, 14, 30, 90])('accepts a %i-day window', async (days) => {
 });
 
 it.each([0, 91, 1.5, 'invalid'])('rejects a days value of %s', async (days) => {
-  const res = await request(app).get('/api/stats').query({ days });
+  const res = await api.get('/api/stats').query({ days });
 
   expect(res.status).toBe(400);
 });

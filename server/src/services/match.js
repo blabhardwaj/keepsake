@@ -1,9 +1,12 @@
 import { Incident } from '../models/Incident.js';
 import { logWords } from '../utils/keywords.js';
+import { cosine, embed, toText } from './embed.js';
 import { isRecurred } from './recurred.js';
 
 const MIN_SCORE = 3;
+const MIN_SENSE = 0.5;
 const MAX_SIMILAR = 3;
+const MAX_SCAN = 500;
 
 export const toWords = (text) => [
   ...new Set(
@@ -27,13 +30,18 @@ const matchedTerms = (terms, { title, signature, analysis }) => {
 
 const lastFix = (incident) => incident.resolutions?.at(-1) ?? null;
 
-const findExact = async (hash) => {
-  const found = await Incident.findOne({ fingerprints: hash })
+export const findOwner = async (workspace, { hash, deep }) =>
+  (deep && (await Incident.exists({ workspace, deepPrints: deep }))) ||
+  Incident.exists({ workspace, fingerprints: hash });
+
+const findExact = async (workspace, read) => {
+  const owner = await findOwner(workspace, read);
+  if (!owner) return null;
+  const found = await Incident.findById(owner._id)
     .select(
       'title service severity status occurrenceCount lastSeenAt resolutions',
     )
     .lean();
-  if (!found) return null;
   const { resolutions, ...incident } = found;
   return {
     ...incident,
@@ -42,43 +50,94 @@ const findExact = async (hash) => {
   };
 };
 
-const findSimilar = async (keywords, hash) => {
-  const terms = toWords(keywords.join(' '));
-  if (!terms.length) return [];
+const toSimilar = (terms) => (incident) => ({
+  _id: incident._id,
+  title: incident.title,
+  service: incident.service,
+  severity: incident.severity,
+  status: incident.status,
+  recurred: isRecurred(incident),
+  occurrenceCount: incident.occurrenceCount,
+  score: incident.score ?? 0,
+  sense: incident.sense,
+  matchedTerms: matchedTerms(terms, incident),
+  lastFix: lastFix(incident),
+});
 
+const byWords = async (workspace, terms, hash) => {
+  if (!terms.length) return [];
   const score = { $meta: 'textScore' };
   const found = await Incident.find(
-    { $text: { $search: terms.join(' ') }, fingerprints: { $ne: hash } },
+    {
+      workspace,
+      $text: { $search: terms.join(' ') },
+      fingerprints: { $ne: hash },
+    },
     { score },
   )
     .sort({ score })
     .limit(MAX_SIMILAR)
     .lean();
-
-  return found
-    .filter((incident) => incident.score >= MIN_SCORE)
-    .map((incident) => ({
-      _id: incident._id,
-      title: incident.title,
-      service: incident.service,
-      severity: incident.severity,
-      status: incident.status,
-      recurred: isRecurred(incident),
-      occurrenceCount: incident.occurrenceCount,
-      score: incident.score,
-      matchedTerms: matchedTerms(terms, incident),
-      lastFix: lastFix(incident),
-    }));
+  return found.filter((incident) => incident.score >= MIN_SCORE);
 };
 
-export const findMatches = async (hash, keywords, log = '') => {
-  const [exact, similar] = await Promise.all([
-    findExact(hash),
-    findSimilar(keywords, hash),
-  ]);
-  const words = logWords(log);
-  if (similar.length || words.every((word) => keywords.includes(word))) {
-    return { exact, similar };
+const bySense = async (workspace, vector, hash) => {
+  if (!vector) return [];
+  const found = await Incident.find({
+    workspace,
+    fingerprints: { $ne: hash },
+    embedding: { $exists: true },
+  })
+    .select('+embedding')
+    .sort({ lastSeenAt: -1 })
+    .limit(MAX_SCAN)
+    .lean();
+  return found
+    .map(({ embedding, ...incident }) => ({
+      ...incident,
+      sense: Math.round(cosine(vector, embedding) * 100) / 100,
+    }))
+    .filter((incident) => incident.sense >= MIN_SENSE)
+    .sort((a, b) => b.sense - a.sense)
+    .slice(0, MAX_SIMILAR);
+};
+
+const merge = (words, senses) => {
+  const sense = new Map(senses.map((item) => [String(item._id), item.sense]));
+  const seen = new Set(words.map((item) => String(item._id)));
+  const both = words.map((item) => ({
+    ...item,
+    sense: sense.get(String(item._id)),
+  }));
+  const extra = senses.filter((item) => !seen.has(String(item._id)));
+  return [...both, ...extra].slice(0, MAX_SIMILAR);
+};
+
+const keywordsFor = async (workspace, keywords, read) => {
+  const found = await byWords(
+    workspace,
+    toWords(keywords.join(' ')),
+    read.hash,
+  );
+  const words = logWords(read.log ?? '');
+  if (found.length || words.every((word) => keywords.includes(word))) {
+    return { terms: toWords(keywords.join(' ')), found };
   }
-  return { exact, similar: await findSimilar(words, hash) };
+  const terms = toWords(words.join(' '));
+  return { terms, found: await byWords(workspace, terms, read.hash) };
+};
+
+export const findMatches = async (workspace, read, analysis) => {
+  const vector = await embed(
+    toText({ ...analysis, signature: read.signature }),
+  );
+  const [exact, words, senses] = await Promise.all([
+    findExact(workspace, read),
+    keywordsFor(workspace, analysis.keywords ?? [], read),
+    bySense(workspace, vector, read.hash),
+  ]);
+  const similar = merge(words.found, senses)
+    .filter((item) => !exact?._id.equals(item._id))
+    .map(toSimilar(words.terms));
+  return { exact, similar };
 };

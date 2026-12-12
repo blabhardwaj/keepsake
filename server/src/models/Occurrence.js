@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const { Schema } = mongoose;
 
 const schema = new Schema({
+  workspace: { type: Schema.Types.ObjectId, ref: 'Workspace' },
   incident: { type: Schema.Types.ObjectId, ref: 'Incident', required: true },
   rawLog: { type: String, required: true, maxlength: 20000 },
   fingerprint: String,
@@ -13,5 +14,6 @@ const schema = new Schema({
 });
 
 schema.index({ incident: 1, occurredAt: -1 });
+schema.index({ workspace: 1, occurredAt: -1 });
 
 export const Occurrence = mongoose.model('Occurrence', schema);

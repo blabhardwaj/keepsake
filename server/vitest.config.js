@@ -7,6 +7,10 @@ export default defineConfig({
     alias: {
       'groq-sdk': new URL('./tests/helpers/groqMock.js', import.meta.url)
         .pathname,
+      '@huggingface/transformers': new URL(
+        './tests/helpers/embedMock.js',
+        import.meta.url,
+      ).pathname,
     },
     env: {
       MONGODB_URI: 'mongodb://127.0.0.1:27017/unused',
@@ -14,6 +18,8 @@ export default defineConfig({
       GROQ_MODEL: 'test-model',
       CLIENT_ORIGIN: 'http://localhost:5173',
       AI_RATE_LIMIT: '1000',
+      EMBEDDINGS: 'off',
+      SESSION_SECRET: 'test-session-secret-at-least-32-chars',
     },
   },
 });

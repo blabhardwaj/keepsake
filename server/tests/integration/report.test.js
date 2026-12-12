@@ -11,7 +11,7 @@ const submit = (body = report) => api.post(incidentsUrl).send(body);
 
 it('creates an incident and adds later reports to the same incident', async () => {
   const created = await saveIncident();
-  const repeated = await submit({ ...report, reportedBy: 'Alex' });
+  const repeated = await submit();
 
   expect(created).toMatchObject({ status: 'open', occurrenceCount: 1 });
   expect(repeated.status).toBe(200);
@@ -19,8 +19,8 @@ it('creates an incident and adds later reports to the same incident', async () =
   expect(await Incident.countDocuments()).toBe(1);
   const occurrences = await Occurrence.find({ incident: created._id }).lean();
   expect(occurrences).toHaveLength(2);
-  expect(occurrences.map(({ reportedBy }) => reportedBy).sort()).toEqual([
-    'Alex',
+  expect(occurrences.map(({ reportedBy }) => reportedBy)).toEqual([
+    'Sam',
     'Sam',
   ]);
 });
@@ -38,7 +38,7 @@ it('deduplicates concurrent identical reports and keeps both occurrences', async
 });
 
 it.each([
-  { ...report, reportedBy: '' },
+  { ...report, environment: 'qa' },
   { ...report, analysis: { ...report.analysis, service: '' } },
 ])('rejects an invalid report %#', async (body) => {
   const res = await submit(body);
@@ -84,10 +84,9 @@ it('cleans up the attempted occurrence when a known incident disappears', async 
     },
   );
 
-  const res = await submit({ ...report, reportedBy: 'Alex' });
+  const res = await submit();
 
   expect(res.status).toBe(404);
   expect(await Incident.findById(saved._id)).toBeNull();
-  expect(await Occurrence.countDocuments({ reportedBy: 'Alex' })).toBe(0);
-  expect(await Occurrence.countDocuments({ reportedBy: 'Sam' })).toBe(1);
+  expect(await Occurrence.countDocuments()).toBe(1);
 });

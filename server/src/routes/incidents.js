@@ -28,7 +28,7 @@ incidentRoutes
   .post(
     '/:id/occurrences/:occurrence/split',
     aiLimit,
-    validate({ params: rules.splitParam, body: rules.splitBody }),
+    validate({ params: rules.splitParam }),
     incidents.split,
   )
   .patch(

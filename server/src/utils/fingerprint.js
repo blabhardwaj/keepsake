@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { env } from '../config/env.js';
 import { redact } from './redact.js';
 
 const FRAME =
@@ -8,6 +9,7 @@ const ERROR =
 
 export const MAX_LOG = 20000;
 const MAX_LINE = 1000;
+const DEEP = 20;
 const KEEP = String.raw`(?<!(?:(?:code|status|errno|exit|sqlstate)\w{0,20}["']?[\s:=([-]{0,4}|\berror\s\(?))`;
 const POD = '[0-9a-hj-np-tv-xz]';
 const FILE = String.raw`\.(?:[cm]?[jt]sx?|py|java|kt|go|rb|php|cs|rs)`;
@@ -60,14 +62,18 @@ export const errorLine = (log) => {
   return (lines.find((line) => ERROR.test(line)) ?? lines[0] ?? '').trim();
 };
 
-export const fingerprint = (log) => {
+const toHash = (lines) =>
+  createHash('sha256').update(lines.join('\n')).digest('hex');
+
+export const fingerprint = (log, depth = env.FINGERPRINT_FRAMES) => {
   const frames = toLines(log)
     .filter((line) => FRAME.test(line))
-    .slice(0, 3);
-  const lines = [errorLine(log), ...frames].map(normalize);
-  const hash = createHash('sha256').update(lines.join('\n')).digest('hex');
+    .slice(0, DEEP)
+    .map(normalize);
+  const lines = [normalize(errorLine(log)), ...frames.slice(0, depth)];
   const signature = lines.map((line) => line.slice(0, MAX_LINE)).join('\n');
-  return { hash, signature };
+  const deep = toHash(['deep', lines[0], ...frames]);
+  return { hash: toHash(lines), signature, deep };
 };
 
 export const clip = (text, max) => {

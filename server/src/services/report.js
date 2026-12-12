@@ -2,7 +2,9 @@ import { Incident } from '../models/Incident.js';
 import { Occurrence } from '../models/Occurrence.js';
 import { missing } from '../utils/AppError.js';
 import { readLog } from '../utils/fingerprint.js';
+import { embed, toText } from './embed.js';
 import { toView } from './incident.js';
+import { findOwner } from './match.js';
 
 const toEntry = (report, { log, hash }, at) => ({
   rawLog: log,
@@ -13,8 +15,13 @@ const toEntry = (report, { log, hash }, at) => ({
   occurredAt: at,
 });
 
-const addOccurrence = async (id, entry, extra = {}) => {
-  const occurrence = await Occurrence.create({ incident: id, ...entry });
+const addOccurrence = async (workspace, id, entry, extra = {}) => {
+  if (!(await Incident.exists({ _id: id, workspace }))) throw missing();
+  const occurrence = await Occurrence.create({
+    workspace,
+    incident: id,
+    ...entry,
+  });
   try {
     const incident = await Incident.findByIdAndUpdate(
       id,
@@ -33,14 +40,19 @@ const addOccurrence = async (id, entry, extra = {}) => {
   }
 };
 
-export const newIncident = (analysis, read, at, event) => {
+export const newIncident = async (workspace, analysis, read, at, event) => {
   const { title, service, errorType, severity, ...details } = analysis;
+  const text = toText({ ...analysis, signature: read.signature });
+  const embedding = await embed(text);
   return Incident.create({
+    workspace,
     title,
     service,
     errorType,
     severity,
     fingerprints: [read.hash],
+    ...(read.deepPrints && { deepPrints: read.deepPrints }),
+    ...(embedding && { embedding }),
     signature: read.signature,
     sampleLog: read.log,
     analysis: details,
@@ -50,34 +62,43 @@ export const newIncident = (analysis, read, at, event) => {
   });
 };
 
-const createIncident = async ({ analysis, reportedBy }, read, entry) => {
+const createIncident = async (workspace, report, read, entry) => {
   const at = entry.occurredAt;
-  const incident = await newIncident(analysis, read, at, { by: reportedBy });
+  const incident = await newIncident(workspace, report.analysis, read, at, {
+    by: report.reportedBy,
+  });
   try {
-    await Occurrence.create({ incident: incident._id, ...entry });
+    await Occurrence.create({ workspace, incident: incident._id, ...entry });
   } catch (err) {
     await Incident.deleteOne({ _id: incident._id });
     throw err;
   }
-  return toView(incident.toObject());
+  const { embedding, ...view } = incident.toObject();
+  return toView(view);
 };
 
 export const saveReport = async (
+  workspace,
   { at = new Date(), ...report },
   getAnalysis,
 ) => {
   const read = readLog(report.rawLog);
   const entry = toEntry(report, read, at);
   const addToKnown = async () => {
-    const known = await Incident.exists({ fingerprints: read.hash });
-    return known && addOccurrence(known._id, entry);
+    const known = await findOwner(workspace, read);
+    return known && addOccurrence(workspace, known._id, entry);
   };
 
   const known = await addToKnown();
   if (known) return { incident: known, created: false };
   try {
     const analysis = report.analysis ?? (await getAnalysis(read));
-    const incident = await createIncident({ ...report, analysis }, read, entry);
+    const incident = await createIncident(
+      workspace,
+      { ...report, analysis },
+      read,
+      entry,
+    );
     return { incident, created: true };
   } catch (err) {
     if (err.code !== 11000) throw err;
@@ -87,9 +108,9 @@ export const saveReport = async (
   }
 };
 
-export const linkReport = (id, { at = new Date(), ...report }) => {
+export const linkReport = (workspace, id, { at = new Date(), ...report }) => {
   const read = readLog(report.rawLog);
-  return addOccurrence(id, toEntry(report, read, at), {
+  return addOccurrence(workspace, id, toEntry(report, read, at), {
     $addToSet: { fingerprints: read.hash },
     $push: { events: { type: 'linked', at, by: report.reportedBy } },
   });

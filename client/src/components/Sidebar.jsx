@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
-import { useName } from '../hooks/useName.js';
+import { useAccount } from '../hooks/useAccount.js';
 import { initials } from '../utils/format.js';
 import { IconTile, ServiceTile } from './Badges.jsx';
 import Icon from './Icon.jsx';
@@ -12,6 +12,7 @@ const PAGES = [
   ['/', 'Dashboard', 'grid', 'bg-blue-100 text-blue-700'],
   ['/report', 'Report an error', 'siren', 'bg-rose-100 text-rose-700'],
   ['/incidents', 'Incidents', 'history', 'bg-yellow-100 text-yellow-800'],
+  ['/team', 'Team', 'info', 'bg-violet-100 text-violet-700'],
 ];
 
 function PageLinks({ isOpen }) {
@@ -56,10 +57,15 @@ function ServiceLinks({ services, isOpen }) {
 }
 
 function Person({ isOpen }) {
-  const [name] = useName();
-  if (!name.trim()) return null;
+  const user = useAccount();
+  if (!user) return null;
+  const { name, workspace } = user;
   return (
-    <div className="border-line flex items-center gap-2.5 rounded-[0.875rem] border p-2">
+    <Link
+      to="/team"
+      title="Team and account"
+      className="border-line hover:bg-ground flex items-center gap-2.5 rounded-[0.875rem] border p-2"
+    >
       <span className="bg-ink inline-flex size-8 flex-none items-center justify-center rounded-full text-xs font-semibold text-white">
         {initials(name)}
       </span>
@@ -68,10 +74,10 @@ function Person({ isOpen }) {
           <span className="truncate text-[0.8125rem] font-semibold">
             {name}
           </span>
-          <span className="text-faint text-xs">Reporting as</span>
+          <span className="text-faint truncate text-xs">{workspace.name}</span>
         </span>
       )}
-    </div>
+    </Link>
   );
 }
 

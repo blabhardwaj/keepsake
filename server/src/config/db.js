@@ -5,7 +5,7 @@ const STATES = ['disconnected', 'connected', 'connecting', 'disconnecting'];
 export const connectDb = async (uri) => {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
   await Promise.all(
-    Object.values(mongoose.models).map((model) => model.init()),
+    Object.values(mongoose.models).map((model) => model.syncIndexes()),
   );
 };
 
