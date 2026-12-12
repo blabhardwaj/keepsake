@@ -94,6 +94,17 @@ it('returns the deterministic SHA-256 of an empty signature', () => {
   expect(fingerprint(' \r\n\t')).toEqual(empty);
 });
 
+it('hashes differences beyond the truncated signature', () => {
+  const prefix = 'error: '.padEnd(1_200, 'x');
+  const first = fingerprint(prefix + ' connection refused');
+  const second = fingerprint(prefix + ' connection reset');
+  const signature = prefix.slice(0, 1_000);
+
+  expect(first.signature).toBe(signature);
+  expect(second.signature).toBe(signature);
+  expect(first.hash).not.toBe(second.hash);
+});
+
 it('fingerprints a 20,000-character line in under one second', () => {
   const line = 'Error: '.padEnd(20_000, 'x');
   const start = performance.now();
