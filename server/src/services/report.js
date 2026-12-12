@@ -33,10 +33,9 @@ const addOccurrence = async (id, entry, extra = {}) => {
   }
 };
 
-const createIncident = async ({ analysis, reportedBy }, read, entry) => {
+export const newIncident = (analysis, read, at, event) => {
   const { title, service, errorType, severity, ...details } = analysis;
-  const at = entry.occurredAt;
-  const incident = await Incident.create({
+  return Incident.create({
     title,
     service,
     errorType,
@@ -45,10 +44,15 @@ const createIncident = async ({ analysis, reportedBy }, read, entry) => {
     signature: read.signature,
     sampleLog: read.log,
     analysis: details,
-    events: [{ type: 'created', at, by: reportedBy }],
+    events: [{ type: 'created', at, ...event }],
     firstSeenAt: at,
     lastSeenAt: at,
   });
+};
+
+const createIncident = async ({ analysis, reportedBy }, read, entry) => {
+  const at = entry.occurredAt;
+  const incident = await newIncident(analysis, read, at, { by: reportedBy });
   try {
     await Occurrence.create({ incident: incident._id, ...entry });
   } catch (err) {

@@ -53,6 +53,7 @@ function Body({ incident, reload }) {
         <Occurrences
           items={incident.occurrences}
           total={incident.occurrenceCount}
+          incidentId={incident._id}
         />
       </div>
       <div className="flex min-w-0 flex-1 basis-70 flex-col gap-3.5">

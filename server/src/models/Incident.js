@@ -28,7 +28,14 @@ const event = new Schema(
   {
     type: {
       type: String,
-      enum: ['created', 'resolved', 'reopened', 'linked', 'postmortem_saved'],
+      enum: [
+        'created',
+        'resolved',
+        'reopened',
+        'linked',
+        'split',
+        'postmortem_saved',
+      ],
       required: true,
     },
     at: { type: Date, required: true },

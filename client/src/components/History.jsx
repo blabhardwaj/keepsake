@@ -5,6 +5,7 @@ const EVENTS = {
   linked: ['Variant linked', 'bg-sky-600'],
   resolved: ['Resolved', 'bg-green-600'],
   reopened: ['Reopened', 'bg-yellow-600'],
+  split: ['Occurrence split out', 'bg-violet-600'],
   postmortem_saved: ['Postmortem saved', 'bg-pink-600'],
 };
 

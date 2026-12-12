@@ -3,6 +3,7 @@ import * as incidents from '../services/incident.js';
 import { findMatches } from '../services/match.js';
 import { draft, savePostmortem } from '../services/postmortem.js';
 import { linkReport, saveReport } from '../services/report.js';
+import { splitOccurrence } from '../services/split.js';
 import { readLog } from '../utils/fingerprint.js';
 
 export const analyzeLog = async ({ valid: { body } }, res) => {
@@ -19,6 +20,9 @@ export const save = async ({ valid: { body } }, res) => {
 
 export const link = async ({ valid: { params, body } }, res) =>
   res.status(201).json(await linkReport(params.id, body));
+
+export const split = async ({ valid: { params, body } }, res) =>
+  res.status(201).json(await splitOccurrence(params, body));
 
 export const list = async ({ valid: { query } }, res) =>
   res.json(await incidents.listIncidents(query));

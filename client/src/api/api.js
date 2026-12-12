@@ -32,6 +32,8 @@ export const analyzeLog = (body) => request('POST', '/incidents/analyze', body);
 export const saveIncident = (body) => request('POST', '/incidents', body);
 export const linkIncident = (id, body) =>
   request('POST', at(id, '/occurrences'), body);
+export const splitOut = (id, occurrence, body) =>
+  request('POST', at(id, `/occurrences/${occurrence}/split`), body);
 export const editIncident = (id, body) => request('PATCH', at(id), body);
 export const resolve = (id, body) => request('PATCH', at(id, '/resolve'), body);
 export const reopen = (id, body) => request('PATCH', at(id, '/reopen'), body);

@@ -29,6 +29,7 @@ It's made for small teams of 2 to 20 people who handle production errors from mo
 | Write a postmortem | A draft made only from recorded facts, which you edit and save |
 | Open the dashboard | Open and resolved counts, what recurs most, incidents per service, mean time to first fix |
 | Send alerts in by webhook | They land as incidents or occurrences, the same as a pasted error |
+| Split an occurrence out | It becomes its own incident, for when two different errors ended up together |
 
 It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server.
 
@@ -41,7 +42,7 @@ This is a demo for one team, not a secure store for production logs.
 | There's no login, so anyone who can reach the API can change things | Accounts and team workspaces |
 | Similar matches use keywords, so different wording can be missed. When Groq is down, or its keywords find nothing, the words come from the error line instead | Match by meaning with embeddings |
 | Secrets are masked with regex, so an unusual one can slip through | A tested secret scanner |
-| The fingerprint reads the error line and three stack frames, so two bugs that share them would merge | Let people split an incident |
+| The fingerprint reads the error line and three stack frames, so two bugs that share them would merge. You can split one out, but new reports of that error still go to the first incident | Make the number of frames configurable |
 
 ## 3. Technologies used
 
@@ -99,6 +100,7 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | `PATCH /incidents/:id/reopen` | Open it again and keep the old fix |
 | `POST /incidents/:id/postmortem` | Draft a postmortem. Saves nothing |
 | `PUT /incidents/:id/postmortem` | Save the postmortem |
+| `POST /incidents/:id/occurrences/:occurrence/split` | Move one occurrence into a new incident |
 | `POST /hooks/:kind` | Takes an alert. `kind` is `generic`, `alertmanager` or `sentry` |
 
 ## 5. Setup

@@ -18,7 +18,13 @@ const logFields = {
 
 const report = { ...logFields, reportedBy: text(80) };
 
-export const idParam = z.object({ id: z.string().regex(/^[0-9a-f]{24}$/i) });
+const objectId = z.string().regex(/^[0-9a-f]{24}$/i);
+
+export const idParam = z.object({ id: objectId });
+
+export const splitParam = z.object({ id: objectId, occurrence: objectId });
+
+export const splitBody = z.object({ by: text(80).optional() });
 
 export const analyzeBody = z.object(logFields);
 
