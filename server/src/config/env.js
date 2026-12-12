@@ -12,6 +12,7 @@ const schema = z.object({
   CLIENT_ORIGIN: z.url(),
   PORT: z.coerce.number().int().positive().default(5000),
   AI_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+  LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(10),
   SESSION_SECRET: z
     .string()
     .optional()

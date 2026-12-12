@@ -1,4 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
+import { env } from '../config/env.js';
 import { whoIs } from '../services/account.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -32,7 +33,7 @@ export const ownerOnly = (req, res, next) => {
 
 export const loginLimit = rateLimit({
   windowMs: 60_000,
-  limit: 10,
+  limit: env.LOGIN_RATE_LIMIT,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   handler: () => {

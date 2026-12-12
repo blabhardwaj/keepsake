@@ -139,6 +139,7 @@ Then fill in `server/.env`:
 | `CLIENT_ORIGIN` | The one origin allowed to call the API |
 | `PORT` | The API's port |
 | `AI_RATE_LIMIT` | How many AI requests one person can make in a minute |
+| `LOGIN_RATE_LIMIT` | How many signup, login and password tries one person can make in a minute. The default is 10 |
 | `SESSION_SECRET` | Signs login tokens. Use 32 or more random characters. If it's empty, everyone is logged out when the server restarts |
 | `FINGERPRINT_FRAMES` | How many stack frames the fingerprint reads, from 1 to 10. The default is 3. Changing it changes every new hash |
 | `EMBEDDINGS` | `on` or `off` for meaning search |

@@ -18,6 +18,7 @@ export default defineConfig({
       GROQ_MODEL: 'test-model',
       CLIENT_ORIGIN: 'http://localhost:5173',
       AI_RATE_LIMIT: '1000',
+      LOGIN_RATE_LIMIT: '1000',
       EMBEDDINGS: 'off',
       SESSION_SECRET: 'test-session-secret-at-least-32-chars',
     },
