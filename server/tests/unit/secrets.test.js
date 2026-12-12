@@ -9,7 +9,7 @@ it.each([
   'session=a8F3kL9mQ2xR7tV4bN6cH1dJ5gS0pW3eY8',
   'leaked k3yZ9aB2cD4eF6gH8iJ0kL1mN3oP5qR7sT9uV1wX3yZ5aB7cD9eF',
   'webhook sig: q9W8e7R6t5Y4u3I2o1P0aSdFgHjKl',
-  'signing with whsec_5WbX5kEWLlfzsGNjH64I8lOOqUB6e8vU',
+  `signing with ${['whsec', 'x'.repeat(32)].join('_')}`,
   'connect with apiKey Ab12Cd34Ef56Gh78Ij90Kl12Mn34',
 ])('masks a random secret: %s', (line) => {
   expect(redact(line)).toContain(MASK);

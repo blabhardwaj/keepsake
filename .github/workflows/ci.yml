@@ -54,8 +54,9 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - uses: actions/delete-package-versions@v5
-        with:
-          package-name: ${{ github.event.repository.name }}
-          package-type: container
-          min-versions-to-keep: 5
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          URL: /users/${{ github.repository_owner }}/packages/container/${{ github.event.repository.name }}/versions
+        run: |
+          gh api "$URL" --paginate --jq '.[].id' | tail -n +6 |
+            xargs -r -I{} gh api -X DELETE "$URL/{}"
