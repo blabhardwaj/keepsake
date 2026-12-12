@@ -76,7 +76,7 @@ it('uses a fallback when Groq is unavailable', async () => {
   expect(res.body.analysis).toMatchObject({
     title: report.rawLog,
     aiStatus: 'fallback',
-    keywords: [],
+    keywords: ['connectionerror', 'cache', 'connection', 'refused'],
   });
   expect(create).toHaveBeenCalledTimes(1);
 });

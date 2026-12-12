@@ -8,7 +8,7 @@ import { readLog } from '../utils/fingerprint.js';
 export const analyzeLog = async ({ valid: { body } }, res) => {
   const { log, hash } = readLog(body.rawLog);
   const analysis = await analyze({ ...body, log });
-  const matches = await findMatches(hash, analysis.keywords);
+  const matches = await findMatches(hash, analysis.keywords, log);
   res.json({ fingerprint: hash, analysis, matches });
 };
 

@@ -6,7 +6,7 @@ import NewIncident from './NewIncident.jsx';
 const NEW =
   'No past incident has this signature, and nothing similar came up. This looks new.';
 const NO_AI =
-  'No past incident has this signature. Finding similar ones needs the AI keywords.';
+  'No past incident has this signature, and words from the log found nothing similar.';
 
 function FallbackBanner() {
   return (

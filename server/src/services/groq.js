@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 import { clip, errorLine } from '../utils/fingerprint.js';
+import { logWords } from '../utils/keywords.js';
 import { analysisReply, postmortemReply } from '../validators/groq.js';
 import { ANALYZE, POSTMORTEM } from './prompts.js';
 
@@ -66,7 +67,7 @@ const toFallback = (log) => ({
   summary: '',
   likelyCauses: [],
   suggestedChecks: [],
-  keywords: [],
+  keywords: logWords(log),
   aiStatus: 'fallback',
 });
 

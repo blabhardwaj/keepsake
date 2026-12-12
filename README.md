@@ -38,7 +38,7 @@ This is a demo for one team, not a secure store for production logs.
 | Limit | What I'd do next |
 |---|---|
 | There's no login, so anyone who can reach the API can change things | Accounts and team workspaces |
-| Similar matches use keywords from the AI, so different wording can be missed, and there are none when Groq is down | Match by meaning with embeddings, and take keywords from the log as a backup |
+| Similar matches use keywords, so different wording can be missed. When Groq is down, or its keywords find nothing, the words come from the error line instead | Match by meaning with embeddings |
 | Errors are pasted by hand | A webhook that uses the same save logic |
 | Secrets are masked with regex, so an unusual one can slip through | A tested secret scanner |
 | The fingerprint reads the error line and three stack frames, so two bugs that share them would merge | Let people split an incident |
@@ -66,13 +66,14 @@ The model name lives in `.env`, because Groq's list changes often. The default i
 pasted log ──► redact secrets ──► normalize ──► fingerprint ──► exact match
                      │
                      └──► Groq ──► keywords ──► text search ──► similar matches
+                                  (or words from the error line)
 ```
 
 Some parts worth a look:
 
 - **The fingerprint decides, not the AI** ([fingerprint.js](server/src/utils/fingerprint.js)). It takes the error line and the top three stack frames, swaps ids, dates and addresses for placeholders, and hashes the result. The same error from another pod gives the same hash. Error codes are kept, so `E11000` and `E11001` stay different.
 - **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, keys and login details in URLs are masked before anything is sent to Groq or stored.
-- **Groq is allowed to fail** ([groq.js](server/src/services/groq.js)). Its reply has to pass a Zod schema. A bad reply gets one retry. After that, or on a timeout, the title comes from the error line and you fill in the rest.
+- **Groq is allowed to fail** ([groq.js](server/src/services/groq.js)). Its reply has to pass a Zod schema. A bad reply gets one retry. After that, or on a timeout, the title and keywords come from the error line and you fill in the rest.
 - **Two people can report the same new error at once** ([report.js](server/src/services/report.js)). A unique index lets only one incident through. The other report becomes an occurrence of it.
 - **"Recurred" is worked out, not stored** ([recurred.js](server/src/services/recurred.js)). If the error was last seen after the latest fix, that fix didn't hold.
 

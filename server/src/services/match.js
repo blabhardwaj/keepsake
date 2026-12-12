@@ -1,4 +1,5 @@
 import { Incident } from '../models/Incident.js';
+import { logWords } from '../utils/keywords.js';
 import { isRecurred } from './recurred.js';
 
 const MIN_SCORE = 3;
@@ -70,10 +71,14 @@ const findSimilar = async (keywords, hash) => {
     }));
 };
 
-export const findMatches = async (hash, keywords) => {
+export const findMatches = async (hash, keywords, log = '') => {
   const [exact, similar] = await Promise.all([
     findExact(hash),
     findSimilar(keywords, hash),
   ]);
-  return { exact, similar };
+  const words = logWords(log);
+  if (similar.length || words.every((word) => keywords.includes(word))) {
+    return { exact, similar };
+  }
+  return { exact, similar: await findSimilar(words, hash) };
 };

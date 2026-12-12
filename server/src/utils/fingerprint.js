@@ -47,7 +47,7 @@ const RULES = [
   ],
 ];
 
-const normalize = (line) =>
+export const normalize = (line) =>
   RULES.reduce((out, [pattern, label]) => out.replace(pattern, label), line)
     .toLowerCase()
     .replace(/\s+/g, ' ')
