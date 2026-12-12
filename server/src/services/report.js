@@ -58,7 +58,10 @@ const createIncident = async ({ analysis, reportedBy }, read, entry) => {
   return toView(incident.toObject());
 };
 
-export const saveReport = async ({ at = new Date(), ...report }) => {
+export const saveReport = async (
+  { at = new Date(), ...report },
+  getAnalysis,
+) => {
   const read = readLog(report.rawLog);
   const entry = toEntry(report, read, at);
   const addToKnown = async () => {
@@ -69,7 +72,8 @@ export const saveReport = async ({ at = new Date(), ...report }) => {
   const known = await addToKnown();
   if (known) return { incident: known, created: false };
   try {
-    const incident = await createIncident(report, read, entry);
+    const analysis = report.analysis ?? (await getAnalysis(read));
+    const incident = await createIncident({ ...report, analysis }, read, entry);
     return { incident, created: true };
   } catch (err) {
     if (err.code !== 11000) throw err;

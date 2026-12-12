@@ -28,6 +28,7 @@ It's made for small teams of 2 to 20 people who handle production errors from mo
 | See a fixed error again | It's marked **Recurred after fix**. Reopen it, and the old fix stays in the history |
 | Write a postmortem | A draft made only from recorded facts, which you edit and save |
 | Open the dashboard | Open and resolved counts, what recurs most, incidents per service, mean time to first fix |
+| Send alerts in by webhook | They land as incidents or occurrences, the same as a pasted error |
 
 It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server.
 
@@ -39,7 +40,6 @@ This is a demo for one team, not a secure store for production logs.
 |---|---|
 | There's no login, so anyone who can reach the API can change things | Accounts and team workspaces |
 | Similar matches use keywords, so different wording can be missed. When Groq is down, or its keywords find nothing, the words come from the error line instead | Match by meaning with embeddings |
-| Errors are pasted by hand | A webhook that uses the same save logic |
 | Secrets are masked with regex, so an unusual one can slip through | A tested secret scanner |
 | The fingerprint reads the error line and three stack frames, so two bugs that share them would merge | Let people split an incident |
 
@@ -75,6 +75,7 @@ Some parts worth a look:
 - **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, cloud and API keys, cookies, webhook URLs, signed links and login details in URLs are masked before anything is sent to Groq or stored.
 - **Groq is allowed to fail** ([groq.js](server/src/services/groq.js)). Its reply has to pass a Zod schema. A bad reply gets one retry. After that, or on a timeout, the title and keywords come from the error line and you fill in the rest.
 - **Two people can report the same new error at once** ([report.js](server/src/services/report.js)). A unique index lets only one incident through. The other report becomes an occurrence of it.
+- **Webhooks use the same save path** ([hook.js](server/src/services/hook.js)). An alert becomes the same report as a pasted error. Groq is only called for an error keepsake hasn't seen.
 - **"Recurred" is worked out, not stored** ([recurred.js](server/src/services/recurred.js)). If the error was last seen after the latest fix, that fix didn't hold.
 
 Nothing is saved while you analyze. You pick a path, and the server works out the fingerprint again when you save. It never trusts one sent by the browser.
@@ -98,6 +99,7 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | `PATCH /incidents/:id/reopen` | Open it again and keep the old fix |
 | `POST /incidents/:id/postmortem` | Draft a postmortem. Saves nothing |
 | `PUT /incidents/:id/postmortem` | Save the postmortem |
+| `POST /hooks/:kind` | Takes an alert. `kind` is `generic`, `alertmanager` or `sentry` |
 
 ## 5. Setup
 
@@ -137,6 +139,14 @@ Open http://localhost:5173. To try it, paste [samples/mongodb-refused.txt](sampl
 | `npm test` | Runs the server and client tests. The first run downloads a MongoDB binary |
 | `npm run lint` | ESLint and Prettier |
 | `npm run build` | Builds the client |
+
+To send errors in without pasting, point a webhook at `/api/hooks/generic`, `/api/hooks/alertmanager` or `/api/hooks/sentry`. A known error only adds an occurrence and doesn't call Groq. Resolved alerts are skipped.
+
+```bash
+curl -X POST http://localhost:5000/api/hooks/generic \
+  -H "Content-Type: application/json" \
+  -d '{"log": "Error: payment gateway timed out after 30s", "environment": "staging"}'
+```
 
 The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with the cause and the fix for each one.
 
