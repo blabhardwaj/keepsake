@@ -12,6 +12,11 @@ const schema = z.object({
   CLIENT_ORIGIN: z.url(),
   PORT: z.coerce.number().int().positive().default(5000),
   AI_RATE_LIMIT: z.coerce.number().int().positive().default(20),
+  APP_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined)
+    .pipe(z.string().min(8).optional()),
 });
 
 const result = schema.safeParse(process.env);

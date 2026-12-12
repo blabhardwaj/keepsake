@@ -31,7 +31,7 @@ It's made for small teams of 2 to 20 people who handle production errors from mo
 | Send alerts in by webhook | They land as incidents or occurrences, the same as a pasted error |
 | Split an occurrence out | It becomes its own incident, for when two different errors ended up together |
 
-It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server.
+It also works on any screen size, lets you search and filter every incident, and masks passwords, tokens and keys before a log leaves the server. It's open by default. One shared password can lock it.
 
 **What it doesn't do yet**
 
@@ -39,8 +39,9 @@ This is a demo for one team, not a secure store for production logs.
 
 | Limit | What I'd do next |
 |---|---|
-| There's no login, so anyone who can reach the API can change things | Accounts and team workspaces |
+| There are no accounts. The optional password is one secret for the whole team | Accounts and team workspaces |
 | Similar matches use keywords, so different wording can be missed. When Groq is down, or its keywords find nothing, the words come from the error line instead | Match by meaning with embeddings |
+| The `sentry` webhook can't send a password header, so it only works while the app is open | Check the request signature it already sends |
 | Secrets are masked with regex, so an unusual one can slip through | A tested secret scanner |
 | The fingerprint reads the error line and three stack frames, so two bugs that share them would merge. You can split one out, but new reports of that error still go to the first incident | Make the number of frames configurable |
 
@@ -54,7 +55,7 @@ This is a demo for one team, not a secure store for production logs.
 | Styling | Tailwind CSS | No UI library. The two charts are drawn by hand |
 | AI | Groq, through `groq-sdk` | Two jobs only: read an error, draft a postmortem |
 | Validation | Zod | Checks request bodies and Groq's replies |
-| Safety basics | helmet, cors, express-rate-limit | Safe headers, one allowed origin, a limit on AI calls |
+| Safety basics | helmet, cors, express-rate-limit | Safe headers, one allowed origin, limits on AI calls and password tries |
 | Tests | Vitest, Supertest, mongodb-memory-server, React Testing Library | Real HTTP calls against a throwaway MongoDB, with Groq mocked |
 
 The model name lives in `.env`, because Groq's list changes often. The default is `openai/gpt-oss-120b`. Groq limits tokens per minute, so long logs are shortened before they're sent. If the limit is hit, keepsake carries on without the AI part.
@@ -88,6 +89,7 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | Method and path under `/api` | What it does |
 |---|---|
 | `GET /health` | Is the API up, and is the database connected |
+| `POST /login` | Swaps the team password for a token. Only needed when `APP_PASSWORD` is set |
 | `GET /stats` | Dashboard numbers. `days` can be any whole number from 1 to 90. The default is 14 |
 | `POST /incidents/analyze` | Analysis and matches. Saves nothing |
 | `POST /incidents` | Saves a new incident, or an occurrence if the fingerprint is known |
@@ -102,6 +104,8 @@ Nothing is saved while you analyze. You pick a path, and the server works out th
 | `PUT /incidents/:id/postmortem` | Save the postmortem |
 | `POST /incidents/:id/occurrences/:occurrence/split` | Move one occurrence into a new incident |
 | `POST /hooks/:kind` | Takes an alert. `kind` is `generic`, `alertmanager` or `sentry` |
+
+When `APP_PASSWORD` is set, every call except `/health` and `/login` needs `Authorization: Bearer <token>`. A webhook can send the password itself instead of a token.
 
 ## 5. Setup
 
@@ -124,6 +128,7 @@ Then fill in `server/.env`:
 | `CLIENT_ORIGIN` | The one origin allowed to call the API |
 | `PORT` | The API's port |
 | `AI_RATE_LIMIT` | How many AI requests one person can make in a minute |
+| `APP_PASSWORD` | Optional. Leave it empty and the app is open. Set one of 8 or more characters and everyone needs it to get in |
 
 ## 6. Run it
 

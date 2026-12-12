@@ -84,6 +84,8 @@ export const postmortemBody = z.object({
   by: text(80).optional(),
 });
 
+export const loginBody = z.object({ password: z.string().min(1).max(200) });
+
 export const statsQuery = z.object({
   days: z.coerce.number().int().min(1).max(90).default(14),
 });

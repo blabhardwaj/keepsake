@@ -8,19 +8,38 @@ export class ApiError extends Error {
 }
 
 const OFFLINE = { code: 'NETWORK', message: "Can't reach the server." };
+const TOKEN = 'keepsake-token';
+export const LOCKED = 'keepsake-locked';
+
+const toHeaders = (body) => {
+  const token = localStorage.getItem(TOKEN);
+  return {
+    ...(body && { 'Content-Type': 'application/json' }),
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+};
 
 const request = async (method, path, body) => {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: body && { 'Content-Type': 'application/json' },
+    headers: toHeaders(body),
     body: body && JSON.stringify(body),
   }).catch(() => null);
   if (!res) throw new ApiError(0, OFFLINE);
   if (res.status === 204) return null;
 
   const data = await res.json().catch(() => null);
+  if (data?.error?.code === 'AUTH_REQUIRED') {
+    localStorage.removeItem(TOKEN);
+    window.dispatchEvent(new Event(LOCKED));
+  }
   if (!res.ok || !data) throw new ApiError(res.status, data?.error ?? OFFLINE);
   return data;
+};
+
+export const logIn = async (password) => {
+  const { token } = await request('POST', '/login', { password });
+  if (token) localStorage.setItem(TOKEN, token);
 };
 
 const at = (id, action = '') => `/incidents/${id}${action}`;
