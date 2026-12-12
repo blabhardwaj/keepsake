@@ -8,7 +8,7 @@ const ERROR =
 
 export const MAX_LOG = 20000;
 const MAX_LINE = 1000;
-const KEEP = String.raw`(?<!(?:(?:code|status|errno|exit|sqlstate)\w*["']?[\s:=([-]{0,4}|\berror\s\(?))`;
+const KEEP = String.raw`(?<!(?:(?:code|status|errno|exit|sqlstate)\w{0,20}["']?[\s:=([-]{0,4}|\berror\s\(?))`;
 const POD = '[0-9a-hj-np-tv-xz]';
 const FILE = String.raw`\.(?:[cm]?[jt]sx?|py|java|kt|go|rb|php|cs|rs)`;
 
@@ -32,7 +32,7 @@ const RULES = [
   [/\b[23f][0-9a-f]{3}:[0-9a-f:]{2,}/gi, '<ip>'],
   [new RegExp(`${KEEP}\\b0x[0-9a-f]+`, 'gi'), '<hex>'],
   [new RegExp(`-(?=[a-z]*\\d)${POD}{6,10}-(?:${POD}{4,5})\\b`, 'g'), '-<pod>'],
-  [new RegExp(`${KEEP}\\b(?=[a-f]*\\d)[0-9a-f]{8,}\\b`, 'gi'), '<hex>'],
+  [new RegExp(`\\b${KEEP}(?=[a-f]*\\d)[0-9a-f]{8,}\\b`, 'gi'), '<hex>'],
   [new RegExp(`(${FILE}):\\d+(?::\\d+)?`, 'g'), '$1:<n>'],
   [/(", line )\d+/g, '$1<n>'],
   [/:\d+:\d+(?=\)?\s*$)/g, ':<n>'],
@@ -40,7 +40,7 @@ const RULES = [
   [/\/\d+\b/g, '/<n>'],
   [
     new RegExp(
-      String.raw`${KEEP}(?<!(?:<ip>|localhost|[\w-]+\.[\w.-]+|:\/\/[\w-]+):)(?<!\b(?:ora|tns|pls|http)-)\b(?![1-5]\d\d\b)\d+\b`,
+      String.raw`\b${KEEP}(?<!(?:<ip>|localhost|[\w-]{1,63}\.[\w.-]{1,253}|:\/\/[\w-]{1,63}):)(?<!\b(?:ora|tns|pls|http)-)(?![1-5]\d\d\b)\d+\b`,
       'gi',
     ),
     '<n>',
@@ -48,10 +48,7 @@ const RULES = [
 ];
 
 const normalize = (line) =>
-  RULES.reduce(
-    (out, [pattern, label]) => out.replace(pattern, label),
-    line.slice(0, MAX_LINE),
-  )
+  RULES.reduce((out, [pattern, label]) => out.replace(pattern, label), line)
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
@@ -67,12 +64,19 @@ export const fingerprint = (log) => {
   const frames = toLines(log)
     .filter((line) => FRAME.test(line))
     .slice(0, 3);
-  const signature = [errorLine(log), ...frames].map(normalize).join('\n');
-  const hash = createHash('sha256').update(signature).digest('hex');
+  const lines = [errorLine(log), ...frames].map(normalize);
+  const hash = createHash('sha256').update(lines.join('\n')).digest('hex');
+  const signature = lines.map((line) => line.slice(0, MAX_LINE)).join('\n');
   return { hash, signature };
 };
 
+export const clip = (text, max) => {
+  if (text.length <= max) return text;
+  const tail = Math.floor(max / 3);
+  return `${text.slice(0, max - tail - 5)}\n...\n${text.slice(-tail)}`;
+};
+
 export const readLog = (rawLog) => {
-  const log = redact(rawLog).slice(0, MAX_LOG);
-  return { log, ...fingerprint(log) };
+  const log = redact(rawLog);
+  return { log: clip(log, MAX_LOG), ...fingerprint(log) };
 };

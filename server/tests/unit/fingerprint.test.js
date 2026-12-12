@@ -106,10 +106,11 @@ it('fingerprints a 20,000-character line in under one second', () => {
   expect(duration).toBeLessThan(1_000);
 });
 
-it('redacts a secret crossing the log limit before truncating', () => {
+it('redacts a secret crossing the log limit and keeps the tail', () => {
   const prefix = 'Error:'.padEnd(MAX_LOG - 13, 'x') + ' password=';
   const result = readLog(prefix + 'fake-password');
 
-  expect(result.log).toBe(prefix + '[RE');
+  expect(result.log.endsWith(' password=[REDACTED]')).toBe(true);
+  expect(result.log).not.toContain('fake-password');
   expect(result.log).toHaveLength(MAX_LOG);
 });

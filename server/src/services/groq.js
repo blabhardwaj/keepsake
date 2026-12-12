@@ -2,7 +2,7 @@ import Groq from 'groq-sdk';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
-import { errorLine } from '../utils/fingerprint.js';
+import { clip, errorLine } from '../utils/fingerprint.js';
 import { analysisReply, postmortemReply } from '../validators/groq.js';
 import { ANALYZE, POSTMORTEM } from './prompts.js';
 
@@ -55,9 +55,6 @@ const askJson = async (system, user, schema, maxTokens) => {
   throw new Error(`Invalid reply after one retry: ${second.problem}`);
 };
 
-const shorten = (log) =>
-  log.length > 6000 ? `${log.slice(0, 4000)}\n...\n${log.slice(-2000)}` : log;
-
 const wrap = (tag, content) =>
   `<${tag}>\n${content.replaceAll(`</${tag}>`, '')}\n</${tag}>`;
 
@@ -75,7 +72,7 @@ const toFallback = (log) => ({
 
 export const analyze = async ({ log, environment, source }) => {
   const context = `Environment: ${environment}\nSource: ${source}`;
-  const prompt = `${context}\n${wrap('log', shorten(log))}`;
+  const prompt = `${context}\n${wrap('log', clip(log, 6000))}`;
   try {
     const data = await askJson(ANALYZE, prompt, analysisReply, 1500);
     return { ...data, aiStatus: 'ok', model: env.GROQ_MODEL };
