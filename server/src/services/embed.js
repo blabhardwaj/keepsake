@@ -19,6 +19,8 @@ const start = () => {
   return loading;
 };
 
+export const warmModel = () => loading ?? start();
+
 export const toText = ({ title, analysis = {}, summary, signature }) =>
   [title, summary ?? analysis.summary, signature]
     .filter(Boolean)

@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.env
+.git
+.claude
+.codex
+.code0
+docs
+coverage
+*.log
+*.md
+server/tests
+client/tests

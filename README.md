@@ -48,6 +48,8 @@ This is a demo for one team, not a secure store for production logs.
 
 ## 3. Technologies used
 
+keepsake is a MERN app: MongoDB, Express, React and Node.js.
+
 | Part | What I used | Why |
 |---|---|---|
 | Database | MongoDB with Mongoose 9 | Incidents are nested documents: analysis, fixes, events |
@@ -143,6 +145,7 @@ Then fill in `server/.env`:
 | `SESSION_SECRET` | Signs login tokens. Use 32 or more random characters. If it's empty, everyone is logged out when the server restarts |
 | `FINGERPRINT_FRAMES` | How many stack frames the fingerprint reads, from 1 to 10. The default is 3. Changing it changes every new hash |
 | `EMBEDDINGS` | `on` or `off` for meaning search. When it's on, incidents saved without it are filled in after the server starts |
+| `CLIENT_DIST` | Optional. A folder with the built client. When it's set, the API serves the app too. The Docker image sets it |
 
 ## 6. Run it
 
@@ -170,6 +173,16 @@ curl -X POST http://localhost:5000/api/hooks/generic \
   -d '{"log": "Error: payment gateway timed out after 30s", "environment": "staging"}'
 ```
 
+**With Docker**
+
+One image holds the API, the built app and the meaning search model, so nothing is downloaded when it starts. It's sized for a small VM like a Google Cloud e2-micro (1 GB of memory): the Node heap is capped at 256 MB and the container at 450 MB. Running, it uses about 50 MB, and about 170 MB once the model has loaded.
+
+```bash
+docker compose up -d --build
+```
+
+It reads `server/.env` and serves everything on port 5000. On an e2-micro, use MongoDB Atlas. If you'd rather run MongoDB next to it, add `--profile localdb` and set `MONGODB_URI=mongodb://mongo:27017/keepsake`. MongoDB then gets a small cache, but both together are tight on 1 GB.
+
 The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with the cause and the fix for each one.
 
 ## 7. Screenshots
@@ -178,16 +191,27 @@ The bugs I hit while building it are in [docs/BUGLOG.md](docs/BUGLOG.md), with t
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/report.png" width="380" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix and the AI analysis"><br><sub>Reporting an error</sub></td>
-    <td align="center"><img src="docs/images/incidents.png" width="380" alt="Incident list"><br><sub>All incidents</sub></td>
+    <td align="center"><img src="docs/images/report.png" width="380" alt="Reporting a MongoDB error. keepsake shows an exact match with the last recorded fix and the AI analysis"><br><sub>An exact match with the last fix</sub></td>
+    <td align="center"><img src="docs/images/similar.png" width="380" alt="A new Redis error with a similar past incident found by keywords and by meaning"><br><sub>A similar match, by words and by meaning</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/incident.png" width="380" alt="Incident page with fix history"><br><sub>One incident and its fix history</sub></td>
-    <td align="center"><img src="docs/images/phone.png" width="170" alt="Incident page on a phone"><br><sub>On a phone</sub></td>
+    <td align="center"><img src="docs/images/incidents.png" width="380" alt="Incident list"><br><sub>All incidents</sub></td>
+    <td align="center"><img src="docs/images/incident.png" width="380" alt="Incident that was fixed, came back, was reopened and fixed again"><br><sub>A fix that didn't hold, reopened and fixed again</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/split.png" width="380" alt="Incident page with an occurrence split out into its own incident"><br><sub>An occurrence split out</sub></td>
+    <td align="center"><img src="docs/images/postmortem.png" width="380" alt="Postmortem editor with the saved postmortem"><br><sub>A saved postmortem</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/team.png" width="380" alt="Team page with members, invite code and webhook settings"><br><sub>The team page</sub></td>
+    <td align="center"><img src="docs/images/login.png" width="380" alt="Login screen"><br><sub>Logging in</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/images/phone.png" width="170" alt="Incident page on a phone"><br><sub>On a phone</sub></td>
   </tr>
 </table>
 
-These use the sample data from `npm run seed`. The report one is from a real Groq run. The match comes from the fingerprint, not the AI, and it warns that the last fix didn't hold. The AI analysis below it is what Groq read from the log. If Groq is down, the match still shows and the AI part is replaced by a short notice.
+These use a sample team I made for this: four people and about 30 incidents over the last month. The sample data isn't in the repo. The two report screenshots are from real Groq runs. The exact match comes from the fingerprint, not the AI, and it warns that the last fix didn't hold. In the similar match, the purple tag is the meaning search.
 
 ## 8. AI development experience: how I used CodeZero
 

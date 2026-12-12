@@ -20,6 +20,7 @@ const schema = z.object({
     .pipe(z.string().min(32).optional()),
   FINGERPRINT_FRAMES: z.coerce.number().int().min(1).max(10).default(3),
   EMBEDDINGS: z.enum(['on', 'off']).default('on'),
+  CLIENT_DIST: z.string().min(1).optional(),
 });
 
 const result = schema.safeParse(process.env);
