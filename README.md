@@ -72,7 +72,7 @@ pasted log ──► redact secrets ──► normalize ──► fingerprint �
 Some parts worth a look:
 
 - **The fingerprint decides, not the AI** ([fingerprint.js](server/src/utils/fingerprint.js)). It takes the error line and the top three stack frames, swaps ids, dates and addresses for placeholders, and hashes the result. The same error from another pod gives the same hash. Error codes are kept, so `E11000` and `E11001` stay different.
-- **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, keys and login details in URLs are masked before anything is sent to Groq or stored.
+- **Secrets go first** ([redact.js](server/src/utils/redact.js)). Passwords, tokens, cloud and API keys, cookies, webhook URLs, signed links and login details in URLs are masked before anything is sent to Groq or stored.
 - **Groq is allowed to fail** ([groq.js](server/src/services/groq.js)). Its reply has to pass a Zod schema. A bad reply gets one retry. After that, or on a timeout, the title and keywords come from the error line and you fill in the rest.
 - **Two people can report the same new error at once** ([report.js](server/src/services/report.js)). A unique index lets only one incident through. The other report becomes an occurrence of it.
 - **"Recurred" is worked out, not stored** ([recurred.js](server/src/services/recurred.js)). If the error was last seen after the latest fix, that fix didn't hold.
