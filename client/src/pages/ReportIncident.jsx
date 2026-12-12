@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { analyzeLog, linkIncident, saveIncident } from '../api/api.js';
 import Page from '../components/Page.jsx';
 import ReportForm from '../components/ReportForm.jsx';
-import Results, { Note } from '../components/Results.jsx';
+import Results, { Note, Reading } from '../components/Results.jsx';
 import { ErrorBanner, LoadingView } from '../components/StateViews.jsx';
 import { useAction } from '../hooks/useAction.js';
 
@@ -85,12 +85,17 @@ export default function ReportIncident() {
         </p>
       </div>
       <div className="pair">
-        <ReportForm
-          form={form}
-          setField={setField}
-          action={action}
-          hasResult={Boolean(result)}
-        />
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <ReportForm
+            form={form}
+            setField={setField}
+            action={action}
+            hasResult={Boolean(result)}
+          />
+          {result && !result.matches.exact && !analysis.busy && (
+            <Reading analysis={result.analysis} />
+          )}
+        </div>
         <div aria-live="polite" className="flex min-w-0 flex-col gap-3.5">
           <Outcome {...report} />
         </div>

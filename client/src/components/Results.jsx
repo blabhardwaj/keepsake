@@ -53,13 +53,24 @@ function NoExact({ similar, analysis, action, onSave, onLink }) {
   );
 }
 
+export function Reading({ analysis }) {
+  if (analysis.aiStatus === 'fallback') return <FallbackBanner />;
+  return (
+    <AnalysisCard
+      analysis={analysis}
+      severity={analysis.severity}
+      errorType={analysis.errorType}
+    />
+  );
+}
+
 export default function Results({ result, action, onSave, onLink }) {
   const { analysis, matches } = result;
   const { exact, similar } = matches;
   const isFallback = analysis.aiStatus === 'fallback';
   return (
     <>
-      {isFallback && <FallbackBanner />}
+      {exact && isFallback && <Reading analysis={analysis} />}
       {exact && (
         <ExactCard
           match={exact}
@@ -67,13 +78,7 @@ export default function Results({ result, action, onSave, onLink }) {
           onLog={() => onSave(analysis)}
         />
       )}
-      {!isFallback && (
-        <AnalysisCard
-          analysis={analysis}
-          severity={analysis.severity}
-          errorType={analysis.errorType}
-        />
-      )}
+      {exact && !isFallback && <Reading analysis={analysis} />}
       {!exact && (
         <NoExact
           similar={similar}
